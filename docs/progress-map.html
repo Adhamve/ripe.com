@@ -84,7 +84,7 @@ a:hover{text-decoration-color:var(--fg)}
     <p class="muted" style="margin-top:6px">What we're building, what's done, and what's next. Working name; the product name is still open.</p>
     <div class="props">
       <span class="k">Last updated</span><span id="updated"></span>
-      <span class="k">Stage</span><span>Planning and design. Building starts with phase 0.</span>
+      <span class="k">Stage</span><span>Building. Phases 0 and 1 are done; phase 2 is next.</span>
       <span class="k">First user</span><span>Partner's call-center agency (roofing clients)</span>
     </div>
   </header>
@@ -134,6 +134,7 @@ const MAP = {t:'Sales Engine', c:[
     {t:'Clinchy website teardown', s:'done'},
     {t:'Clinchy app walkthrough', s:'done'},
     {t:'Their API and data model', s:'done'},
+    {t:'Competitor research', s:'done', n:'dialers, CRMs, AI SDRs'},
   ]},
   {t:'Strategy', s:'done', c:[
     {t:'First user: partner agency', s:'done'},
@@ -141,21 +142,27 @@ const MAP = {t:'Sales Engine', c:[
     {t:'Individual and Team plans', s:'done'},
     {t:'Prices', s:'todo', n:'after the pilot'},
   ]},
-  {t:'Product design', s:'doing', c:[
+  {t:'Product design', s:'done', c:[
     {t:'Orientation, 10 sections', s:'done'},
     {t:'Live campaign map', s:'done'},
     {t:'Built-in CRM + optional sync', s:'done'},
     {t:'Phone channel for callers', s:'done'},
-    {t:'Our own UI direction', s:'doing'},
+    {t:'Our own UI: Highlighter', s:'done'},
+  ]},
+  {t:'Engineering', s:'doing', c:[
+    {t:'Git history, tagged per phase', s:'done'},
+    {t:'Push to GitHub', s:'wait', n:'needs the repo address'},
+    {t:'API docs (Swagger)', s:'done'},
+    {t:'Free local AI (Ollama)', s:'done'},
   ]},
   {t:'Questions for the agency', s:'wait', c:[
     {t:'Businesses or homeowners?', s:'wait'},
     {t:'Their CRM and dialer', s:'wait'},
     {t:'How they would pay', s:'wait'},
   ]},
-  {t:'Build', s:'todo', c:[
-    {t:'0 · Foundation', s:'todo'},
-    {t:'1 · Orientation', s:'todo'},
+  {t:'Build', s:'doing', c:[
+    {t:'0 · Foundation', s:'done'},
+    {t:'1 · Orientation', s:'done'},
     {t:'2 · Plan and live map', s:'todo'},
     {t:'3 · Lead engine + CRM', s:'todo'},
     {t:'4 · Writing and approval', s:'todo'},
@@ -166,17 +173,20 @@ const MAP = {t:'Sales Engine', c:[
   {t:'Product name', s:'todo'},
 ]};
 const NOW = [
-  {t:'Pick our own UI direction', n:'Choose from the design directions'},
+  {t:'Push the code to GitHub', n:'Committed and tagged phase-1; waiting for the repo address'},
 ];
 const NEXT = [
-  {t:'Phase 0: Foundation', n:'App, accounts, client workspaces, CRM database'},
-  {t:'Phase 1: Orientation', n:'Upload, AI draft, interview, playbook versions'},
+  {t:'Phase 2: Plan and live map', n:'Campaign plan the AI edits, map that redraws on every change'},
 ];
 const WAITING = [
+  {t:'GitHub repository', n:'An empty private repo to push to'},
   {t:'Answers from the agency', n:'Who they call, CRM and dialer, pricing'},
   {t:'Product name', n:'Needed before branding and domain'},
 ];
 const LOG = [
+  {d:'1 Dec 2026', t:'Set up git with a tagged phase-1 milestone. Added REST API docs (Swagger) and free local AI drafting.'},
+  {d:'1 Dec 2026', t:'Built phase 1: sources, AI draft with sources on every answer, interview, published playbook versions.'},
+  {d:'1 Dec 2026', t:'Built phase 0: accounts, roles, client workspaces, CRM database, call board. Chose the Highlighter look.'},
   {d:'1 Dec 2026', t:'Started our own UI direction, separate from monday.com, with design directions to choose from.'},
   {d:'1 Dec 2026', t:'Decided: built-in CRM sold with the engine, Individual and Team plans, board-style look.'},
   {d:'1 Dec 2026', t:'Decided: partner agency is the first user. Added a phone channel worked by their callers.'},
