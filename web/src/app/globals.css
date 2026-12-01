@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Highlighter design system: white paper, ink, ballpoint blue, highlighter-marker statuses.
+   The source of truth is the "Design Directions" canvas, direction A. */
+@theme {
+  --color-desk: #f3f4f6;
+  --color-paper: #ffffff;
+  --color-ink: #17181c;
+  --color-ink-soft: #3b3f47;
+  --color-muted: #5e6470;
+  --color-line: #e3e5ea;
+  --color-line-strong: #d5d8de;
+  --color-ballpoint: #2340e8;
+  --color-ballpoint-dark: #1a2fb0;
+  --color-ballpoint-soft: #e8ecff;
+  --color-hl-yellow: #ffe94d;
+  --color-hl-yellow-soft: #fffbe0;
+  --color-hl-orange: #ffc27a;
+  --color-hl-blue: #9cd8ff;
+  --color-hl-green: #7cf2a8;
+  --color-hl-pink: #ff9bd2;
+  --color-hl-gray: #dadde3;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+
+  --radius-mark: 3px 10px 4px 12px / 10px 4px 12px 3px;
+}
+
+@theme inline {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-note: var(--font-instrument-serif), Georgia, serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-desk);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ballpoint);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

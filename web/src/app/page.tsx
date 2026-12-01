@@ -1,0 +1,37 @@
+import { ButtonLink } from "@/components/ui/button";
+import { Mark, MarginNote } from "@/components/ui/mark";
+import { Wordmark } from "@/components/ui/misc";
+
+export default function Home() {
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
+        <Wordmark />
+        <div className="flex gap-2">
+          <ButtonLink href="/sign-in" variant="ghost">
+            Sign in
+          </ButtonLink>
+          <ButtonLink href="/sign-up">Create account</ButtonLink>
+        </div>
+      </header>
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 px-5 py-16 sm:px-8">
+        <h1 className="max-w-[16ch] font-display text-[clamp(40px,7vw,76px)] leading-[0.95] font-extrabold tracking-[-0.04em]">
+          Know who to call, and <Mark tilt={-1.5}>why now</Mark>.
+        </h1>
+        <p className="max-w-[56ch] text-lg text-ink-soft">
+          Your callers get a ranked list, a reason to call each person with its source, and one click to log how it went.
+          Every lead lives in a CRM built for the call, with a workspace for each client.
+        </p>
+        <MarginNote className="text-xl">Built for agencies that book appointments for their clients.</MarginNote>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href="/sign-up" size="lg">
+            Create your account
+          </ButtonLink>
+          <ButtonLink href="/sign-in" variant="secondary" size="lg">
+            Sign in
+          </ButtonLink>
+        </div>
+      </main>
+    </div>
+  );
+}

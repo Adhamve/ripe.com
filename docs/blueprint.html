@@ -1,0 +1,779 @@
+<title>Sales Engine Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with a full-width interactive map band in the middle; stages read left to right like a production line. */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#E9EDF2; --line:#D6DCE5; --fg:#121722; --muted:#586172;
+  --accent:#2C55E0; --accent-soft:#E3E9FD; --on-accent:#FFFFFF;
+  --add:#147A4C; --add-soft:#DCF2E6; --chg:#9A6405; --chg-soft:#FAEDD2; --del:#B4304A; --del-soft:#FAE1E6;
+  --display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body:"Inter", "Segoe UI", system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r:10px;
+  --st-grey:#7A8394; --st-blue:#2F6FE0; --st-orange:#D97A00; --st-purple:#8446CF; --st-green:#0E8F5B; --st-red:#CF3550; --on-status:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1116; --surface:#161A21; --sunk:#1C222B; --line:#2B323D; --fg:#E6E9EF; --muted:#9AA3B2;
+  --accent:#86A2FF; --accent-soft:#1D2848; --on-accent:#0E1116;
+  --add:#5BD198; --add-soft:#15301F; --chg:#EDB955; --chg-soft:#33280E; --del:#F2899A; --del-soft:#3A1920;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1116; --surface:#161A21; --sunk:#1C222B; --line:#2B323D; --fg:#E6E9EF; --muted:#9AA3B2;
+  --accent:#86A2FF; --accent-soft:#1D2848; --on-accent:#0E1116;
+  --add:#5BD198; --add-soft:#15301F; --chg:#EDB955; --chg-soft:#33280E; --del:#F2899A; --del-soft:#3A1920;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1160px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-0.01em}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;font-weight:700}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;font-weight:600}
+h3{font-size:17px;font-weight:600;line-height:1.3}
+p{margin:0}
+.lede{font-size:17px;color:var(--muted);max-width:64ch}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)))}
+.nav .wrap{display:flex;gap:18px;align-items:center;padding:12px max(16px, env(safe-area-inset-left, 0px));overflow-x:auto}
+.nav b{font-family:var(--display);font-size:15px;white-space:nowrap;margin-right:auto}
+.nav a{color:var(--muted);text-decoration:none;font-size:13.5px;white-space:nowrap}
+.nav a:hover{color:var(--fg)}
+
+section{padding-top:56px}
+.head{display:grid;gap:10px;margin-bottom:24px}
+
+/* hero */
+.hero{padding-top:44px;display:grid;gap:18px}
+.principles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.principle{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:4px;align-content:start}
+.principle b{font-family:var(--display);font-size:15px}
+.principle span{font-size:13.5px;color:var(--muted)}
+@media (max-width:860px){.principles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.principles{grid-template-columns:1fr}}
+
+/* orientation flow */
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.flow > div{padding:16px;display:grid;gap:6px;align-content:start;border-right:1px solid var(--line);position:relative}
+.flow > div:last-child{border-right:0;background:var(--accent-soft)}
+.flow .n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.flow b{font-family:var(--display);font-size:15px}
+.flow span{font-size:13px;color:var(--muted)}
+.after{margin-top:10px;font-size:13.5px;color:var(--muted);padding-left:16px}
+@media (max-width:860px){.flow{grid-template-columns:1fr}.flow > div{border-right:0;border-bottom:1px solid var(--line)}.flow > div:last-child{border-bottom:0}}
+
+/* provenance example */
+.prov{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.prov-rows{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .k{font-size:12.5px;color:var(--muted)}
+.prow .v{font-weight:500;grid-column:1}
+.badge{grid-row:1 / span 2;grid-column:2;align-self:center;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.b-src{background:var(--accent-soft);color:var(--accent)}
+.b-der{background:var(--add-soft);color:var(--add)}
+.b-inf{background:var(--chg-soft);color:var(--chg)}
+.tag-ex{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px dashed var(--line);padding:2px 6px;border-radius:4px}
+@media (max-width:760px){.prov{grid-template-columns:1fr}.badge{grid-row:auto;grid-column:1;justify-self:start}}
+
+/* section cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:28px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:10px;align-content:start}
+.card-top{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.card .num{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.card .q{font-size:14px;color:var(--muted)}
+.card ul{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13.5px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.req{background:var(--accent-soft);color:var(--accent)}
+.usedby{font-size:12.5px;color:var(--muted)}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-align:left;justify-self:start}
+.linkbtn:hover{text-decoration:underline}
+
+/* map band */
+.band{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:16px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 18px}
+.ctl{display:grid;gap:6px}
+.ctl label,.ctl .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;background:var(--sunk);border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--fg);font:inherit;font-size:13px;padding:5px 10px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.seg button:hover:not([aria-pressed="true"]):not(:disabled){background:var(--surface)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+select{font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+
+.strip{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13.5px;padding:10px 12px;background:var(--sunk);border-radius:8px}
+.strip b{font-variant-numeric:tabular-nums}
+
+.mapwrap{overflow-x:auto}
+.map{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;min-width:0}
+.stage{display:grid;gap:8px;align-content:start;min-width:0}
+.stage-h{display:flex;gap:8px;align-items:center;padding:4px 2px 6px;border-bottom:2px solid var(--line)}
+.stage-h .sn{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage-h b{font-family:var(--display);font-size:14px}
+.stage-h .arrow{margin-left:auto;color:var(--muted);font-size:13px}
+.node{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 11px;display:grid;gap:4px;transition:opacity .25s,border-color .25s,background .25s}
+.node .t{font-weight:600;font-size:13.5px;line-height:1.3}
+.node .d{font-size:12.5px;color:var(--muted);line-height:1.4}
+.node .u{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.node .u span{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--sunk);color:var(--muted)}
+.node .day{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.node .br{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.node .flag{position:absolute;top:-8px;right:8px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:4px}
+.node.added{border-color:var(--add);background:var(--add-soft)}
+.node.added .flag{background:var(--add);color:var(--surface)}
+.node.changed{border-color:var(--chg);background:var(--chg-soft)}
+.node.changed .flag{background:var(--chg);color:var(--surface)}
+.node.warn{border-color:var(--del);background:var(--del-soft)}
+.node.pulse{animation:pulse 1.4s ease-out 1}
+@keyframes pulse{0%{transform:scale(.97)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
+.map.focusing .node{opacity:.35}
+.map.focusing .node.hit{opacity:1;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.rule{font-size:12px;color:var(--muted);padding:6px 2px 0}
+@media (max-width:900px){.map{grid-template-columns:1fr}.stage-h .arrow{transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.node.pulse{animation:none}.node{transition:none}}
+
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.below{grid-template-columns:1fr}}
+.log{display:grid;gap:8px;align-content:start}
+.log h3,.data h3{font-size:14px}
+.log ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.log li{font-size:13px;border-left:2px solid var(--line);padding-left:10px}
+.log li:first-child{border-left-color:var(--accent)}
+.log .why{font-weight:600}
+.log .ch{font-family:var(--mono);font-size:12px;display:block}
+.c-add{color:var(--add)} .c-chg{color:var(--chg)} .c-del{color:var(--del)}
+.data pre{margin:6px 0 0;background:var(--sunk);border-radius:8px;padding:12px;font-family:var(--mono);font-size:11.5px;line-height:1.5;overflow:auto;max-height:280px}
+
+/* roadmap */
+.phases{display:grid;gap:0;margin-top:24px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.phase{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;border-bottom:1px solid var(--line)}
+.phase:last-child{border-bottom:0}
+.phase .pn{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.phase .pn b{display:block;font-family:var(--display);font-size:16px;color:var(--fg);margin-top:2px}
+.phase ul{margin:0;padding-left:18px;font-size:13.5px;display:grid;gap:3px}
+.phase .out{font-size:13.5px}
+.phase .out span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.mvp{padding:10px 16px;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:12px;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+@media (max-width:760px){.phase{grid-template-columns:1fr;gap:8px}}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:24px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:4px}
+.box b{font-family:var(--display);font-size:15px}
+.box span{font-size:13px;color:var(--muted)}
+.box.hl{border-color:var(--accent)}
+.arr{color:var(--muted);font-family:var(--mono);text-align:center}
+@media (max-width:860px){.arch{grid-template-columns:1fr}.arr{transform:rotate(90deg)}}
+.stack{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 24px;margin-top:20px;font-size:13.5px}
+.stack div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.stack dt,.stack .k{color:var(--muted);font-family:var(--mono);font-size:12px}
+
+/* look and feel */
+.takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.board{margin-top:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:16px}
+.board-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.board-bar h3{font-size:19px}
+.board-bar .sub{font-size:13px;color:var(--muted)}
+.grp{display:grid}
+.grp-h{display:flex;align-items:baseline;gap:8px;font-family:var(--display);font-weight:600;font-size:15px;color:var(--gc);padding:2px 0 8px}
+.grp-h .count{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:400}
+.gtable{overflow-x:auto}
+.gt{width:100%;min-width:780px;border-collapse:separate;border-spacing:0;font-size:13px}
+.gt th{font-weight:500;color:var(--muted);font-size:12px;text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+.gt td{padding:6px 10px;height:46px;border-bottom:1px solid var(--line);vertical-align:middle}
+.gt td:first-child{border-left:4px solid var(--gc)}
+.gt th:first-child{border-left:4px solid transparent}
+.gt .lead b{display:block;font-weight:600}
+.gt .lead span,.gt .why{color:var(--muted);font-size:12.5px}
+.st{border:0;width:100%;min-height:32px;border-radius:6px;color:var(--on-status);font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;background:var(--sc);transition:filter .15s}
+.st:hover{filter:brightness(1.08)}
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600}
+.score{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;min-width:90px}
+.score i{display:block;height:6px;border-radius:3px;background:var(--sunk);flex:1;position:relative;overflow:hidden}
+.score i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--accent);border-radius:3px}
+.kan{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px}
+.kanwrap{overflow-x:auto}
+.kcol{background:var(--sunk);border-radius:10px;padding:8px;display:grid;gap:8px;align-content:start}
+.kcol-h{color:var(--on-status);background:var(--sc);border-radius:6px;padding:6px 10px;font-weight:600;font-size:12.5px;display:flex;justify-content:space-between}
+.kcard{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:4px;font-size:12.5px}
+.kcard b{font-size:13px}
+.kcard .why{color:var(--muted)}
+.kcard .foot{display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:var(--muted);font-size:12px}
+.recipes{margin-top:24px;display:grid;gap:8px}
+.recipe{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.7}
+.recipe .w{font-weight:600}
+.chip{display:inline-block;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1.8;color:var(--on-status);background:var(--sc)}
+
+/* plans table */
+.tiers{margin-top:24px;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.tiers table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px}
+.tiers th,.tiers td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.tiers thead th{font-family:var(--display);font-size:15px;font-weight:600}
+.tiers tbody th{font-weight:500;color:var(--muted)}
+.tiers tbody tr:last-child th,.tiers tbody tr:last-child td{border-bottom:0}
+.tiers .no{color:var(--muted)}
+
+/* decisions */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:24px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:12px;align-content:start}
+.panel ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:14px}
+.panel ol b{display:block}
+</style>
+
+<nav class="nav" aria-label="Sections"><div class="wrap">
+  <b>Sales Engine Blueprint</b>
+  <a href="#orientation">Orientation</a>
+  <a href="#map">Live map</a>
+  <a href="#crm">CRM</a>
+  <a href="#look">Look</a>
+  <a href="#build">Build plan</a>
+  <a href="#decisions">Decisions</a>
+</div></nav>
+
+<main class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">Product plan · v0.4 · 1 Dec 2026</span>
+  <h1>Train it once like a new sales hire.<br>Then watch it work on a live map.</h1>
+  <p class="lede">An outbound engine with its own CRM. Agencies run it for their clients first, with human callers and AI working the same list. Companies buy it directly later, on Individual or Team plans. Each client goes through a real orientation that produces a versioned Sales Playbook. Every campaign is a plan built on that playbook, and the map below is drawn from the plan, so it changes the moment you change anything.</p>
+  <div class="principles">
+    <div class="principle"><b>Orientation before automation</b><span>No campaign launches until the AI has what a human rep would need on day one.</span></div>
+    <div class="principle"><b>Evidence on every field</b><span>Each fact shows where it came from. Inferred facts can steer targeting, but never appear in a message until you confirm them.</span></div>
+    <div class="principle"><b>The plan is data</b><span>The map is a view of the plan. Change a setting or a playbook section and the changed steps light up.</span></div>
+    <div class="principle"><b>You approve, it executes</b><span>You choose how much it does alone, from approving every message to running fully on its own.</span></div>
+  </div>
+</header>
+
+<section id="orientation">
+  <div class="head">
+    <span class="eyebrow">Part 1 · Orientation</span>
+    <h2>A real onboarding, done once, owned by the team</h2>
+    <p class="lede">A full workspace with its own sections, not a modal. It takes 30 to 45 minutes, can be paused, and teammates can each take a section. The AI drafts from your material first, so people only answer what is missing.</p>
+  </div>
+
+  <div class="flow" role="list">
+    <div role="listitem"><span class="n">1</span><b>Feed it your material</b><span>Full website crawl, sales deck, case studies, pricing sheet, winning emails, call notes, CRM export.</span></div>
+    <div role="listitem"><span class="n">2</span><b>AI drafts the playbook</b><span>Every section is pre-filled, and every field carries its source.</span></div>
+    <div role="listitem"><span class="n">3</span><b>Interview fills the gaps</b><span>Asks only what is missing or uncertain, one question at a time, with suggested answers.</span></div>
+    <div role="listitem"><span class="n">4</span><b>You confirm</b><span>Inferred facts stay out of messages until a person confirms them.</span></div>
+    <div role="listitem"><span class="n">5</span><b>Playbook v1</b><span>Campaigns unlock when the required sections are complete.</span></div>
+  </div>
+  <p class="after">After that, editing is normal: change a product, add a proof point, adjust a persona. Each save makes a new version, and before saving you see which campaigns and unsent drafts the change affects.</p>
+
+  <div class="prov">
+    <div class="grid" style="display:grid;gap:10px;align-content:start">
+      <h3>Every field shows its source</h3>
+      <p class="muted" style="font-size:14px">This is what stops the slop. The model writing a message can only use facts marked as sourced or confirmed. An inferred guess can help pick who to target, but it never ends up in an email as a claim.</p>
+      <span class="tag-ex" style="justify-self:start">Example business</span>
+    </div>
+    <div class="prov-rows">
+      <div class="prow"><span class="k">Typical deal size</span><span class="v">$3,600 per warehouse per year</span><span class="badge b-src">Sales deck · p.7</span></div>
+      <div class="prow"><span class="k">Best-fit company size</span><span class="v">2 to 10 warehouses, 50 to 400 staff</span><span class="badge b-der">Derived from 8 best customers</span></div>
+      <div class="prow"><span class="k">Strongest proof</span><span class="v">Cut stock-count time 70% at a Riyadh distributor</span><span class="badge b-src">You said · can name: no</span></div>
+      <div class="prow"><span class="k">Main competitor</span><span class="v">Odoo Inventory</span><span class="badge b-inf">Inferred · confirm to use</span></div>
+    </div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+</section>
+
+<section id="map">
+  <div class="head">
+    <span class="eyebrow">Part 2 · Live campaign map</span>
+    <h2>Change a setting and see the plan rebuild</h2>
+    <p class="lede">This is the feature, working. Each campaign is a plan object, and the map is drawn from it. New steps turn green, changed steps turn amber, and the log lists what was removed. Pick a playbook section under "Show what uses" to see which steps depend on it. Switch "Who you reach" to Homeowners to see a roofing campaign.</p>
+  </div>
+
+  <div class="band">
+    <div class="controls" id="controls"></div>
+    <div class="strip" id="strip"></div>
+    <div class="mapwrap"><div class="map" id="mapgrid"></div></div>
+    <div class="below">
+      <div class="log"><h3>What changed</h3><ol id="log"></ol></div>
+      <div class="data"><h3>The plan as data</h3><pre id="plan"></pre></div>
+    </div>
+  </div>
+  <p class="after">Once a campaign runs, this same map becomes its dashboard: each step shows how many leads are in it, how many replied, and where they stall.</p>
+</section>
+
+<section id="crm">
+  <div class="head">
+    <span class="eyebrow">Part 3 · Built-in CRM</span>
+    <h2>Every lead lands in our CRM. Syncing to another one is optional.</h2>
+    <p class="lede">The engine already stores people, companies, calls, emails and meetings. A pipeline, a timeline and a call queue on top of that data make it a CRM, sold together with the engine. Teams that keep GoHighLevel or HubSpot get a two-way sync instead of switching.</p>
+  </div>
+  <div class="arch" style="margin-top:0">
+    <div class="box"><b>Engine</b><span>Finds, researches, writes, sends, and prepares call briefs.</span></div>
+    <div class="arr">→</div>
+    <div class="box hl"><b>Our CRM</b><span>The home of every lead. One record per person across all campaigns, so nobody is contacted twice by mistake.</span></div>
+    <div class="arr">⇄</div>
+    <div class="box"><b>Their CRM (optional)</b><span>Two-way sync with GoHighLevel, HubSpot, JobNimbus and others.</span></div>
+  </div>
+
+  <div class="cards">
+    <article class="card"><div class="card-top"><h3>Pipeline board</h3><span class="pill">Everyone</span></div><p class="q">Stages from New to Booked to Won. Leads move by themselves when a call or reply happens.</p></article>
+    <article class="card"><div class="card-top"><h3>Contact page</h3><span class="pill">Everyone</span></div><p class="q">One timeline per person with every email, call, note and meeting, plus the research brief and the reason to call now.</p></article>
+    <article class="card"><div class="card-top"><h3>Call queue</h3><span class="pill">Callers</span></div><p class="q">Who to call next, ranked, with the brief on screen and one-click outcome logging.</p></article>
+    <article class="card"><div class="card-top"><h3>Inbox</h3><span class="pill">Reps, managers</span></div><p class="q">Every reply from every campaign, sorted by intent, with drafted answers.</p></article>
+    <article class="card"><div class="card-top"><h3>Tasks</h3><span class="pill">Everyone</span></div><p class="q">Call-backs, follow-ups and handoffs, created automatically from call outcomes and replies.</p></article>
+    <article class="card"><div class="card-top"><h3>Reports</h3><span class="pill">Managers</span></div><p class="q">Calls, connects, meetings and wins by caller, by client and by campaign.</p></article>
+  </div>
+  <p class="after">The CRM stays focused on selling. No marketing automation, invoicing or website builder; GoHighLevel and HubSpot already do those.</p>
+
+  <div class="tiers">
+    <table>
+      <thead><tr><th scope="col"><span class="eyebrow">Plans · prices after the pilot</span></th><th scope="col">Individual</th><th scope="col">Team</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">For</th><td>A founder or solo rep</td><td>Sales teams and agencies</td></tr>
+        <tr><th scope="row">Users</th><td>1</td><td>Many, priced per seat</td></tr>
+        <tr><th scope="row">Workspaces</th><td>1 company</td><td>One per client, for agencies</td></tr>
+        <tr><th scope="row">Built-in CRM</th><td>Yes</td><td>Yes, with shared pipelines</td></tr>
+        <tr><th scope="row">Orientation and live map</th><td>Yes</td><td>Yes, and sections can be assigned to teammates</td></tr>
+        <tr><th scope="row">Email and calls</th><td>Yes</td><td>Yes, with a call queue per caller</td></tr>
+        <tr><th scope="row">Lead assignment</th><td class="no">No</td><td>Round-robin and territories</td></tr>
+        <tr><th scope="row">Roles and approvals</th><td class="no">No</td><td>Owner, manager, rep, caller; managers approve</td></tr>
+        <tr><th scope="row">Sync to another CRM</th><td>One CRM</td><td>Yes</td></tr>
+        <tr><th scope="row">Reports</th><td>Personal</td><td>By caller, client and campaign</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="look">
+  <div class="head">
+    <span class="eyebrow">Part 4 · Look and feel</span>
+    <h2>Boards and bold status colors, with our own brand</h2>
+    <p class="lede">The product takes its way of working from monday.com: everything is a board, a status is a color you can read at a glance, and automations read like sentences. The logo, name, colors and illustrations are our own, so we stand apart and stay clear of their trademark.</p>
+  </div>
+  <div class="takes">
+    <div class="principle"><b>Everything is a board</b><span>Pipeline, call queue, campaigns and clients share one layout. Learn one screen and you know them all.</span></div>
+    <div class="principle"><b>One color per status</b><span>Booked is always green and No answer is always orange, on every board, card and report.</span></div>
+    <div class="principle"><b>One board, many views</b><span>Table, Kanban, Calendar and Dashboard views of the same data.</span></div>
+    <div class="principle"><b>Click a row, see the story</b><span>A side panel opens with the timeline, the call brief and notes.</span></div>
+    <div class="principle"><b>Automations as sentences</b><span>Every rule reads "When this happens, do that", and the live map can show them the same way.</span></div>
+  </div>
+
+  <div class="board">
+    <div class="board-bar">
+      <div style="display:grid;gap:2px"><h3>Summit Roofing · Call board</h3><span class="sub">Client workspace in the agency's Team plan</span></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="tag-ex">Example data</span><div class="seg" role="group" aria-label="Board view" id="viewseg"></div></div>
+    </div>
+    <div id="board"></div>
+    <p class="muted" style="font-size:13px">Click any status to change it. The lead moves to its group and its next step updates, the way it will when a caller logs an outcome.</p>
+  </div>
+
+  <div class="recipes" id="recipes">
+    <h3>Automations read like sentences</h3>
+    <div class="recipe"><span class="w">When</span> a lead is added, <span class="w">then</span> research it, score it and write the call brief.</div>
+    <div class="recipe"><span class="w">When</span> a caller sets <span class="chip" style="--sc:var(--st-orange)">No answer</span>, <span class="w">then</span> schedule the next call for tomorrow at a different time.</div>
+    <div class="recipe"><span class="w">When</span> a caller sets <span class="chip" style="--sc:var(--st-green)">Booked</span>, <span class="w">then</span> stop the sequence, add the inspection to the roofer's calendar and notify the client.</div>
+    <div class="recipe"><span class="w">When</span> a lead says <span class="chip" style="--sc:var(--st-red)">Not interested</span>, <span class="w">then</span> stop everything and add them to do-not-contact.</div>
+    <div class="recipe"><span class="w">When</span> a lead has had no activity for 7 days, <span class="w">then</span> assign it to the manager.</div>
+  </div>
+</section>
+
+<section id="build">
+  <div class="head">
+    <span class="eyebrow">Part 5 · What gets built, in order</span>
+    <h2>Eight phases, with the agency's first version after phase 5</h2>
+    <p class="lede">Each phase ends with something you can use and show. Orientation and the live map come first. They are what will set this apart from Clinchy; sending email is the well-known part.</p>
+  </div>
+  <div class="phases" id="phases"></div>
+
+  <h3 style="margin-top:40px">How the pieces connect</h3>
+  <div class="arch">
+    <div class="box"><b>Sales Playbook</b><span>Versioned. Output of orientation. Every field has a source and a confirmed flag.</span></div>
+    <div class="arr">→</div>
+    <div class="box hl"><b>Campaign plan</b><span>JSON pinned to a playbook version. The chat agent edits it with small patches. Validated by a schema.</span></div>
+    <div class="arr">→</div>
+    <div class="box"><b>Map + Runner</b><span>The map is drawn from the plan with plain code, no AI. The runner executes the same plan as a state machine and reports counts back to the map.</span></div>
+  </div>
+  <dl class="stack">
+    <div><span class="k">App</span><span>Next.js, TypeScript, Tailwind, shadcn/ui</span></div>
+    <div><span class="k">Map</span><span>React Flow, auto-layout with ELK</span></div>
+    <div><span class="k">Boards</span><span>TanStack Table for board views, dnd-kit for Kanban drag and drop</span></div>
+    <div><span class="k">Auth</span><span>Better Auth with organizations and roles</span></div>
+    <div><span class="k">Data</span><span>Postgres, Drizzle, pgvector</span></div>
+    <div><span class="k">Jobs</span><span>Inngest or Trigger.dev for research and sequences</span></div>
+    <div><span class="k">AI</span><span>Claude via the AI SDK; structured outputs for the plan</span></div>
+    <div><span class="k">Research</span><span>Web search, site crawler, news, job posts</span></div>
+    <div><span class="k">Leads</span><span>Businesses: an Apollo-type provider. Homeowners: property, permit and storm data. Plus email checks and Do Not Call scrub</span></div>
+    <div><span class="k">Channels</span><span>Email (Gmail, Outlook, SMTP) and call tasks in the agency's CRM or dialer; later Unipile and WhatsApp</span></div>
+    <div><span class="k">CRM</span><span>Built in, on our Postgres; sync adapters for GoHighLevel, HubSpot and others</span></div>
+  </dl>
+</section>
+
+<section id="decisions">
+  <div class="head">
+    <span class="eyebrow">Part 6 · Decisions</span>
+    <h2>What's decided, and what to ask the agency</h2>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3>Decided (change any of these)</h3>
+      <ol>
+        <li><b>First user: your friend's agency, as a design partner.</b>Free or cheap in return for weekly feedback and a case study with real numbers. Then other agencies, then founders buying it themselves.</li>
+        <li><b>Humans call, AI prepares and follows up.</b>The engine finds and ranks who to call, writes a brief per lead, and handles email. The caller's outcome decides the next step.</li>
+        <li><b>We ship our own CRM; syncing to another is optional.</b>Every lead lives in our CRM by default. Teams that keep GoHighLevel or HubSpot get a two-way sync. The CRM stays focused on selling.</li>
+        <li><b>Two plans: Individual and Team.</b>Agencies use Team with one workspace per client. Prices come after the agency pilot.</li>
+        <li><b>Look: direction A, "Highlighter".</b>Boards on a white page, statuses as highlighter marks, ballpoint-blue accents, and the AI's notes in blue serif italics. monday.com's way of working with our own brand.</li>
+        <li><b>No AI voice cold calls, no automated texts without consent.</b>US law (TCPA) counts AI voices as artificial voices that need prior consent, and numbers on Do Not Call lists must never be called.</li>
+        <li><b>Orientation is a workspace, not a wizard.</b>Ten sections, saved as you go, assignable to teammates, with a readiness gate before the first launch.</li>
+        <li><b>Best customers drive targeting.</b>Users list real customers and bad fits; we derive the filters from them instead of asking people to describe their market in prose.</li>
+        <li><b>Sourced or confirmed facts only in messages.</b>Enforced in code: the writer receives only facts marked sourced or confirmed.</li>
+        <li><b>The map is generated by code, not by the model.</b>The model edits the plan; the drawing is always a faithful view of it.</li>
+        <li><b>WhatsApp only after a reply or opt-in.</b>Cold WhatsApp breaks Meta's rules and gets numbers banned.</li>
+        <li><b>Email first, LinkedIn after the sellable version.</b>LinkedIn automation carries account-ban risk and needs a vendor; email proves the engine.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h3>Ask the agency</h3>
+      <ol>
+        <li><b>Who do the callers call: businesses or homeowners, and in which country?</b>This decides the data sources and the legal rules more than anything else.</li>
+        <li><b>Which CRM and dialer do they use, and would they switch to ours?</b>If they would work in our CRM, the sync can wait. If everything must land in theirs, that sync moves up to the first version.</li>
+        <li><b>Where do their call lists come from today, and what do they cost?</b>Bought lists, the client's own leads, inbound only?</li>
+        <li><b>What happens after a good call?</b>Who books, where it is logged, and what the client counts as a good lead.</li>
+        <li><b>What is the biggest waste of their callers' time?</b>Wrong numbers, bad lists, no context before dialing, slow follow-up.</li>
+        <li><b>How would they pay?</b>Per caller seat, per client, or per booked appointment, and roughly how much.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const SECTIONS = {
+  customers:'Ideal customers', offer:'Offerings', buyers:'Buying committee', proof:'Proof',
+  triggers:'Triggers', objections:'Objections', voice:'Voice & rules', conversion:'Conversion', dnc:'Do-not-contact'
+};
+
+const ORIENT = [
+  {id:'sources', name:'Sources', q:'What do you already have?', items:['Full website crawl, every page','Sales deck, case studies, pricing sheet','Winning emails and call notes','Customer export from your CRM'], fill:'You upload · AI reads', time:'5 min', req:true},
+  {id:'customers', name:'Ideal customers', q:'Who buys, and who should we never chase?', items:['5 to 10 best customers, 2 to 3 bad fits','AI enriches them and proposes filters: industry, size, region, tech','You confirm must-haves and disqualifiers'], fill:'You list · AI derives', time:'5 min', req:true},
+  {id:'offer', name:'Offerings', q:'What exactly are we selling?', items:['Problem, outcome, and the numbers behind it','Pricing model, deal size, sales cycle','Who it is not for'], fill:'AI draft · you correct', time:'5 min each', req:true},
+  {id:'buyers', name:'Buying committee', q:'Who signs, who uses it, who blocks it?', items:['Decision maker, champion, blocker','Titles and seniority to search for','What each one is measured on'], fill:'AI draft · you correct', time:'5 min', req:true},
+  {id:'proof', name:'Proof', q:'What can we truthfully cite?', items:['Case studies with real numbers','Logos and testimonials','Per item: name it, anonymize it, or internal only'], fill:'From sources · you approve', time:'3 min', req:false},
+  {id:'triggers', name:'Triggers & angles', q:'What makes a company need you now?', items:['New branch, hiring a role, funding, tender, regulation','The angle to use for each event','A fallback angle when nothing is found'], fill:'AI suggests · you rank', time:'3 min', req:false},
+  {id:'objections', name:'Objections & competitors', q:'Why do deals stall, and what do you say?', items:['Real objections with your real answers','Alternatives, including Excel and doing nothing','Where you win and where you lose'], fill:'Interview', time:'5 min', req:false},
+  {id:'voice', name:'Voice & rules', q:'How should it sound, and what must it never say?', items:['Language per market: Gulf, Egyptian, formal Arabic, English','Sender identity, tone, signature','Banned claims and compliance rules'], fill:'Interview', time:'3 min', req:true},
+  {id:'conversion', name:'Conversion', q:'What counts as a win?', items:['What makes a lead qualified','The ask: demo, audit, trial','Meeting length, who takes it, booking link'], fill:'Interview', time:'2 min', req:true},
+  {id:'dnc', name:'Do-not-contact', q:'Who is off-limits?', items:['Current customers and open deals','Competitors and partners','Opt-outs, kept forever'], fill:'CRM import · you add', time:'2 min', req:true},
+];
+
+const STAGES = [['find','Find'],['research','Research'],['contact','Contact'],['write','Write'],['reach','Reach'],['converse','Converse']];
+
+let state = {audience:'b2b', source:'ai', depth:'standard', email:true, phone:true, linkedin:false, whatsapp:false, language:'both', approval:'all', replies:'draft', crm:'ours'};
+let focus = '';
+let prev = null;
+const logEntries = [];
+
+const LANG = {en:'English', ar:'Arabic', both:'Arabic or English by market'};
+
+function derive(s){
+  const N = [];
+  const add = (stage, id, title, detail, uses=[], extra={}) => N.push({stage, id, title, detail, uses, ...extra});
+  const home = s.audience==='b2c';
+  // Find
+  if (s.source==='ai'){
+    if (home) add('find','source','Pull homeowner records','Property records in the service area: owner, home age, last sale.',['customers']);
+    else add('find','source','Search companies','Pulls companies that match your confirmed ideal-customer filters.',['customers']);
+  }
+  if (s.source==='lookalike'){
+    if (home) add('find','source','Find similar neighborhoods','Areas that look like where your best jobs came from.',['customers']);
+    else add('find','source','Find lookalikes','Companies most similar to your best customers.',['customers']);
+  }
+  if (s.source==='csv') add('find','source','Import your list','Your CSV or the agency\'s list, cleaned and de-duplicated.',[]);
+  add('find','fit','Check fit', home ? 'Service area, home type, roof age. Drops anyone on do-not-contact.' : 'Scores each company 0 to 100 against your filters and drops anyone on do-not-contact.',['customers','dnc']);
+  // Research
+  if (home){
+    add('research','site','Property details','Roof age from permits, home value, years owned.',['customers']);
+    if (s.depth!=='light'){
+      add('research','news','Storm reports','Hail and wind events by zip code, last 90 days.',['triggers']);
+      add('research','signals','Match your triggers','Storm hit, roof over 15 years, new owner.',['triggers']);
+    }
+    if (s.depth==='deep') add('research','hiring','Nearby roofing permits','Neighbors who just replaced a roof. A natural opener for the call.',['triggers','proof']);
+  } else {
+    add('research','site','Read their website','What they sell, size, markets. Each fact keeps its link.',['offer']);
+    if (s.depth!=='light'){
+      add('research','news','Collect dated news','Last 6 months only. Undated items are dropped.',['triggers']);
+      add('research','signals','Match your triggers', s.depth==='deep' ? 'Ranks news, job posts and registry events against your triggers.' : 'Ranks news against your triggers.',['triggers']);
+    }
+    if (s.depth==='deep'){
+      add('research','hiring','Scan job posts','Hiring for roles that signal a need for you.',['triggers','buyers']);
+      add('research','registry','Check tenders & registries','New branches, licenses, public tenders.',['triggers']);
+    }
+  }
+  add('research','angle','Pick the angle', s.depth==='light' ? 'Uses your fallback angle. No signal research at this depth.' : 'Ties one cited signal to your offer, or uses the fallback angle.',['triggers','offer','proof']);
+  // Contact
+  if (home) add('contact','committee','Find the owner\'s contact','Phone and email from the owner record.',[]);
+  else add('contact','committee','Find the right people','Decision maker first, champion second.',['buyers']);
+  if (s.phone){
+    if (home) add('contact','phonechk','Scrub Do Not Call lists','National and state lists. Listed numbers are never called.',['dnc']);
+    else add('contact','phonechk','Find direct phone','Mobile or direct line, checked against Do Not Call lists.',['buyers','dnc']);
+  }
+  if (s.email) add('contact','verify', home ? 'Verify email' : 'Verify work email','Risky and catch-all addresses are skipped.',[]);
+  if (s.linkedin && !home) add('contact','liprofile','Match LinkedIn profile','Confirms role and company are current.',['buyers']);
+  // Write
+  const ch = [s.email&&'Email', s.phone&&'Phone', s.linkedin&&!home&&'LinkedIn'].filter(Boolean);
+  add('write','write','Write messages', (ch.length? ch.join(' + ') : 'No channel') + ' · ' + LANG[s.language] + '. Uses sourced or confirmed facts only.',['offer','buyers','proof','voice','conversion','triggers']);
+  if (s.phone) add('write','brief','Call brief for your callers','Why now, the opener, likely objections with your answers.',['triggers','objections','offer']);
+  const appr = {all:['You approve every message','Nothing sends until you click approve.'], first:['You approve the first 20','Then it sends on its own; you get a daily sample.'], auto:['Sends automatically','You get spot checks and can pause any time.']}[s.approval];
+  add('write','approve',appr[0],appr[1],[]);
+  // Reach
+  const li = s.linkedin && !home;
+  if (li){
+    add('reach','li0','Connect request','No note. Waits up to 14 days.',[],{day:'Day 0'});
+    add('reach','li1','LinkedIn message 1','Opener with the angle.',[],{day:'On accept', br:'If accepted'});
+    add('reach','li2','LinkedIn message 2','Proof point.',[],{day:'+3 days', br:'If accepted'});
+    add('reach','li3','LinkedIn message 3','Answers the likely objection.',[],{day:'+7 days', br:'If accepted'});
+  }
+  if (s.email){
+    const br = li ? 'If not accepted in 14 days' : null;
+    const d = li ? ['Day 14','Day 17','Day 21'] : ['Day 0','Day 3','Day 7','Day 12'];
+    add('reach','em1','Email 1','Opener with the angle.',[],{day:d[0], br});
+    add('reach','em2','Email 2','Proof point.',[],{day:d[1], br});
+    add('reach','em3','Email 3','Answers the likely objection.',[],{day:d[2], br});
+    if (!li) add('reach','em4','Email 4','Short close-the-loop note.',[],{day:d[3]});
+  }
+  if (s.phone){
+    const only = !s.email && !li;
+    add('reach','call1','Call 1 · your caller','From the call queue, brief on screen. The outcome picks the next step.',[],{day: only ? 'Day 0' : 'Day 1'});
+    add('reach','call2','Call 2 · voicemail if no answer','Short message with a callback number.',[],{day: only ? 'Day 2' : 'Day 5'});
+    if (only) add('reach','call3','Call 3 · last try','Different time of day.',[],{day:'Day 5'});
+  }
+  if (!s.email && !li && !s.phone) add('reach','none','No channel selected','Pick Email, Phone or LinkedIn. WhatsApp cannot start a conversation.',[],{warn:true});
+  // Converse
+  if (s.phone) add('converse','outcome','Log call outcome','Booked, call back, not interested, wrong number. Picks the next step.',['conversion']);
+  add('converse','sort','Sort replies','Interested, question, not now, opt-out.',['conversion']);
+  add('converse','reply', s.replies==='auto' ? 'Reply and handle objections' : 'Draft replies for you', s.replies==='auto' ? 'Uses your real answers. Hands pricing and legal questions to you.' : 'You review and send each reply.',['objections','proof','voice']);
+  if (s.whatsapp) add('converse','wa','Move to WhatsApp','Only after they reply and agree.',['voice']);
+  add('converse','book', home ? 'Book the inspection' : 'Book the meeting', home ? 'Into the roofer\'s calendar with address and notes.' : 'Checks the qualified criteria, then sends your booking link.',['conversion']);
+  add('converse','crm','Update the pipeline', home ? 'Lead moves to Inspection booked. The timeline keeps every call, email and note.' : 'Lead moves to Meeting booked. The timeline keeps every call, email and note.',[]);
+  if (s.crm==='sync') add('converse','sync','Sync to your CRM', home ? 'Two-way mirror to GoHighLevel or JobNimbus.' : 'Two-way mirror to GoHighLevel or HubSpot.',[]);
+  add('converse','suppress','Honor opt-outs','Added to do-not-contact for every campaign.',['dnc']);
+  return N;
+}
+
+function sig(n){ return [n.title,n.detail,n.day||'',n.br||''].join('|'); }
+
+const CONTROLS = [
+  {key:'audience', label:'Who you reach', opts:[['b2b','Businesses'],['b2c','Homeowners']]},
+  {key:'source', label:'Lead source', opts:[['ai','Search'],['lookalike','Lookalikes'],['csv','My list']]},
+  {key:'depth', label:'Research', opts:[['light','Light'],['standard','Standard'],['deep','Deep']]},
+  {key:'channels', label:'Channels', multi:true, opts:[['email','Email'],['phone','Phone'],['linkedin','LinkedIn'],['whatsapp','WhatsApp']]},
+  {key:'language', label:'Language', opts:[['en','English'],['ar','Arabic'],['both','By market']]},
+  {key:'approval', label:'Approval', opts:[['all','Every message'],['first','First 20'],['auto','Automatic']]},
+  {key:'replies', label:'Replies', opts:[['draft','Draft for me'],['auto','Handle them']]},
+  {key:'crm', label:'CRM', opts:[['ours','Built-in'],['sync','Built-in + yours']]},
+];
+
+function buildControls(){
+  const root = document.getElementById('controls');
+  root.innerHTML = '';
+  for (const c of CONTROLS){
+    const wrap = document.createElement('div'); wrap.className='ctl';
+    const l = document.createElement('span'); l.className='lbl'; l.textContent=c.label; l.id='lbl-'+c.key;
+    const seg = document.createElement('div'); seg.className='seg'; seg.setAttribute('role','group'); seg.setAttribute('aria-labelledby','lbl-'+c.key);
+    for (const [v,t] of c.opts){
+      const b = document.createElement('button'); b.type='button'; b.textContent=t;
+      const on = c.multi ? state[v] : state[c.key]===v;
+      b.setAttribute('aria-pressed', on ? 'true':'false');
+      if (c.multi && v==='linkedin' && state.audience==='b2c'){ b.disabled = true; b.title = 'LinkedIn does not reach homeowners'; }
+      b.addEventListener('click', ()=>{
+        let why;
+        if (c.multi){ state[v] = !state[v]; why = t + (state[v] ? ' on' : ' off'); }
+        else { if (state[c.key]===v) return; state[c.key]=v; if (c.key==='audience' && v==='b2c') state.linkedin=false; why = c.label + ': ' + t; }
+        buildControls(); render(why);
+      });
+      seg.appendChild(b);
+    }
+    wrap.append(l, seg); root.appendChild(wrap);
+  }
+  const fw = document.createElement('div'); fw.className='ctl';
+  fw.innerHTML = '<label for="focus">Show what uses</label>';
+  const sel = document.createElement('select'); sel.id='focus';
+  sel.innerHTML = '<option value="">Nothing highlighted</option>' + Object.entries(SECTIONS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  sel.value = focus;
+  sel.addEventListener('change', ()=>{ focus = sel.value; applyFocus(); });
+  fw.appendChild(sel); root.appendChild(fw);
+}
+
+function applyFocus(){
+  const grid = document.getElementById('mapgrid');
+  grid.classList.toggle('focusing', !!focus);
+  grid.querySelectorAll('.node').forEach(el=>{
+    el.classList.toggle('hit', !!focus && (el.dataset.uses||'').split(',').includes(focus));
+  });
+  const sel = document.getElementById('focus'); if (sel) sel.value = focus;
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function render(why){
+  const nodes = derive(state);
+  const cur = new Map(nodes.map(n=>[n.id,n]));
+  const added=new Set(), changed=new Set(), removed=[];
+  if (prev){
+    for (const n of nodes){ const p = prev.get(n.id); if (!p) added.add(n.id); else if (sig(p)!==sig(n)) changed.add(n.id); }
+    for (const [id,p] of prev) if (!cur.has(id)) removed.push(p);
+  }
+  const grid = document.getElementById('mapgrid');
+  grid.innerHTML = STAGES.map(([sid,name],i)=>{
+    const list = nodes.filter(n=>n.stage===sid);
+    const cards = list.map(n=>{
+      const cls = ['node']; let flag='';
+      if (n.warn) cls.push('warn');
+      if (added.has(n.id)){ cls.push('added','pulse'); flag='<span class="flag">New</span>'; }
+      else if (changed.has(n.id)){ cls.push('changed','pulse'); flag='<span class="flag">Changed</span>'; }
+      const uses = n.uses.length ? `<div class="u">${n.uses.map(u=>`<span>${esc(SECTIONS[u])}</span>`).join('')}</div>` : '';
+      const top = (n.day||n.br) ? `<div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">${n.day?`<span class="day">${esc(n.day)}</span>`:''}${n.br?`<span class="br">${esc(n.br)}</span>`:''}</div>` : '';
+      return `<div class="${cls.join(' ')}" data-uses="${n.uses.join(',')}">${flag}${top}<span class="t">${esc(n.title)}</span><span class="d">${esc(n.detail)}</span>${uses}</div>`;
+    }).join('');
+    const rule = sid==='reach' ? '<p class="rule">Any reply on any channel stops the sequence for that person.</p>' : '';
+    return `<div class="stage"><div class="stage-h"><span class="sn">${i+1}</span><b>${name}</b>${i<STAGES.length-1?'<span class="arrow" aria-hidden="true">→</span>':''}</div>${cards}${rule}</div>`;
+  }).join('');
+  applyFocus();
+
+  // strip
+  const reach = nodes.filter(n=>n.stage==='reach' && !n.warn);
+  const plain = reach.filter(n=>!n.br).length;
+  const branches = {}; reach.filter(n=>n.br).forEach(n=>{ branches[n.br]=(branches[n.br]||0)+1; });
+  const touches = plain + Math.max(0, ...Object.values(branches));
+  const ap = {all:'every message', first:'first 20 messages', auto:'none, spot checks only'}[state.approval];
+  const research = nodes.filter(n=>n.stage==='research').length;
+  document.getElementById('strip').innerHTML =
+    `<span>Steps in plan <b>${nodes.length}</b></span><span>Research steps per company <b>${research}</b></span><span>Touches per person, at most <b>${touches}</b></span><span>Your approvals: <b>${ap}</b></span>`;
+
+  // log
+  if (why && prev){
+    const lines = [];
+    added.forEach(id=>lines.push(`<span class="ch c-add">+ ${esc(cur.get(id).title)}</span>`));
+    changed.forEach(id=>lines.push(`<span class="ch c-chg">~ ${esc(cur.get(id).title)}</span>`));
+    removed.forEach(p=>lines.push(`<span class="ch c-del">− ${esc(p.title)}</span>`));
+    if (!lines.length) lines.push('<span class="ch muted">No steps changed</span>');
+    logEntries.unshift(`<li><span class="why">${esc(why)}</span>${lines.join('')}</li>`);
+    if (logEntries.length>5) logEntries.pop();
+  }
+  document.getElementById('log').innerHTML = logEntries.length ? logEntries.join('') :
+    '<li><span class="why">Starting plan</span><span class="muted">Try turning on LinkedIn, or set research to Deep.</span></li>';
+
+  // plan json
+  const plan = {
+    campaign:'cmp_example', playbookVersion:3,
+    settings:{ audience:state.audience==='b2c'?'homeowners':'businesses', leadSource:state.source, research:state.depth, channels:['email','phone','linkedin','whatsapp'].filter(c=>state[c] && !(c==='linkedin' && state.audience==='b2c')), language:state.language, approval:state.approval, replies:state.replies, crm: state.crm==='sync' ? 'built-in + external sync' : 'built-in' },
+    sequence: reach.map(n=>({id:n.id, at:n.day, ...(n.br?{when:n.br}:{})})),
+    stopOn:['any_reply','opt_out','bounce']
+  };
+  document.getElementById('plan').textContent = JSON.stringify(plan, null, 2);
+  prev = cur;
+}
+
+function buildCards(){
+  const full = derive({audience:'b2b',source:'ai',depth:'deep',email:true,phone:true,linkedin:true,whatsapp:true,language:'both',approval:'all',replies:'auto',crm:'sync'});
+  document.getElementById('cards').innerHTML = ORIENT.map((s,i)=>{
+    const users = full.filter(n=>n.uses.includes(s.id)).map(n=>n.title);
+    const used = s.id==='sources' ? 'Feeds the draft of every other section.' : 'Used by: ' + users.join(', ') + '.';
+    const btn = SECTIONS[s.id] ? `<button class="linkbtn" type="button" data-focus="${s.id}">Show on the map ↓</button>` : '';
+    return `<article class="card">
+      <div class="card-top"><h3>${esc(s.name)}</h3><span class="num">${String(i+1).padStart(2,'0')}</span></div>
+      <p class="q">${esc(s.q)}</p>
+      <ul>${s.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <div class="meta">${s.req?'<span class="pill req">Required to launch</span>':'<span class="pill">Improves quality</span>'}<span class="pill">${esc(s.fill)}</span><span class="pill">${esc(s.time)}</span></div>
+      <p class="usedby">${esc(used)}</p>${btn}
+    </article>`;
+  }).join('');
+  document.querySelectorAll('[data-focus]').forEach(b=>b.addEventListener('click',()=>{
+    focus = b.dataset.focus; applyFocus();
+    document.getElementById('map').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto':'smooth'});
+  }));
+}
+
+const PHASES = [
+  {n:'Phase 0', name:'Foundation', items:['Next.js app, board-style design system','Individual and Team accounts, client workspaces for agencies','Roles: owner, manager, rep, caller','CRM data model: people, companies, deals, activities, tasks'], out:'The agency signs in, adds its clients, invites its callers.'},
+  {n:'Phase 1', name:'Orientation', items:['Website crawl and document upload','Best-customer enrichment into filters','Draft, interview agent, source badges','Readiness gate and playbook versions'], out:'A complete, versioned Sales Playbook you trust.'},
+  {n:'Phase 2', name:'Plan & live map', items:['Campaign plan schema','Campaign chat agent that edits the plan','Live map with change highlights','Impact preview for playbook edits'], out:'Design a campaign and see exactly what will happen.'},
+  {n:'Phase 3', name:'Lead engine + built-in CRM', items:['Data sources for businesses or homeowners','Research steps with citations','Contact finding, email checks, Do Not Call scrub','Contact pages, pipeline board, CSV import'], out:'Researched, ranked leads land in our CRM with their briefs.'},
+  {n:'Phase 4', name:'Writing & approval', items:['Writer per channel and language','Facts limited to sourced or confirmed','Approval queue that learns from your edits'], out:'Drafts you would actually send.'},
+  {n:'Phase 5', name:'Email + call queue', items:['Gmail, Outlook, SMTP mailboxes','Call queue with briefs and one-click outcomes','Outcomes create tasks and move the pipeline','Sequence runner, limits, unsubscribes, domain health'], out:'Callers work a ranked list while email runs beside them.', mvp:true},
+  {n:'Phase 6', name:'Inbox, reports, CRM sync', items:['Reply sync, sorting, reply agent','Booking and qualified-meeting check','Team reports by caller, client, campaign','Two-way sync with GoHighLevel or HubSpot (sooner if the agency needs it)'], out:'Replies handled, managers see results, other CRMs stay in sync.'},
+  {n:'Phase 7', name:'Self-serve & more channels', items:['Self-serve sign-up, Individual and Team billing','LinkedIn via Unipile, WhatsApp after opt-in','Click-to-call and more CRM integrations','A/B tests, MCP server'], out:'Anyone can sign up and buy it.'},
+];
+function buildPhases(){
+  document.getElementById('phases').innerHTML = PHASES.map(p=>`
+    <div class="phase"><div class="pn">${p.n}<b>${esc(p.name)}</b></div>
+    <ul>${p.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="out"><span>You can then</span>${esc(p.out)}</div></div>
+    ${p.mvp?'<div class="mvp">First version for the agency: phases 0 to 5</div>':''}`).join('');
+}
+
+const STATUS = {
+  new:{label:'New', c:'var(--st-grey)'},
+  today:{label:'Call today', c:'var(--st-blue)'},
+  noanswer:{label:'No answer', c:'var(--st-orange)'},
+  callback:{label:'Call back', c:'var(--st-purple)'},
+  booked:{label:'Booked', c:'var(--st-green)'},
+  lost:{label:'Not interested', c:'var(--st-red)'},
+};
+const ORDER = ['new','today','noanswer','callback','booked','lost'];
+const GROUPS = [
+  {name:'To call', c:'var(--st-blue)', has:['new','today']},
+  {name:'Working', c:'var(--st-orange)', has:['noanswer','callback']},
+  {name:'Done', c:'var(--st-green)', has:['booked','lost']},
+];
+const NEXT = {new:'Research running', today:'Call 1 today', noanswer:'Call 2 tomorrow, 10:00', callback:'Call back Thu, 5:30 pm', booked:'Inspection Fri, 9:00', lost:'Stopped · do-not-contact'};
+const leads = [
+  {name:'Maria Lopez', addr:'1420 Oak St, Plano', why:'Hail 1.5" on Nov 21 · roof 19 yrs', caller:'SK', st:'today', score:92},
+  {name:'James Carter', addr:'88 Ridge Rd, Allen', why:'New owner in Oct · roof 22 yrs', caller:'NA', st:'today', score:88},
+  {name:'Priya Shah', addr:'3011 Elm Ct, Frisco', why:'Neighbor replaced roof last week', caller:'SK', st:'noanswer', score:81},
+  {name:'Tom Becker', addr:'57 Cedar Ln, Plano', why:'Hail 1.25" on Nov 21', caller:'NA', st:'callback', score:77},
+  {name:'Linda Moore', addr:'902 Birch Ave, McKinney', why:'Roof 24 yrs · storm season', caller:'SK', st:'booked', score:90},
+  {name:'Carlos Diaz', addr:'14 Pine St, Allen', why:'Hail 1.0" on Nov 21', caller:'NA', st:'lost', score:64},
+  {name:'Dana Brooks', addr:'611 Maple Dr, Frisco', why:'Research in progress', caller:'', st:'new', score:null},
+];
+let boardView = 'table';
+
+function statusBtn(l, i){
+  const s = STATUS[l.st];
+  return `<button type="button" class="st" style="--sc:${s.c}" data-i="${i}" aria-label="Status: ${esc(s.label)}. Click to change.">${esc(s.label)}</button>`;
+}
+function renderBoard(){
+  const seg = document.getElementById('viewseg');
+  seg.innerHTML = [['table','Table'],['kanban','Kanban']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${boardView===v}">${t}</button>`).join('');
+  seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ boardView=b.dataset.v; renderBoard(); }));
+  const root = document.getElementById('board');
+  const av = c => c ? `<span class="av">${c}</span>` : '<span class="muted">·</span>';
+  const sc = l => l.score==null ? '<span class="muted">Scoring</span>' : `<span class="score"><i style="--w:${l.score}%"></i>${l.score}</span>`;
+  if (boardView==='table'){
+    root.innerHTML = GROUPS.map(g=>{
+      const rows = leads.map((l,i)=>({l,i})).filter(x=>g.has.includes(x.l.st)).sort((a,b)=>(b.l.score??-1)-(a.l.score??-1));
+      return `<div class="grp" style="--gc:${g.c}"><div class="grp-h">${g.name}<span class="count">${rows.length} ${rows.length===1?'lead':'leads'}</span></div>
+        <div class="gtable"><table class="gt"><thead><tr><th>Lead</th><th>Why now</th><th>Caller</th><th style="width:150px">Status</th><th>Next step</th><th>Fit</th></tr></thead><tbody>
+        ${rows.length ? rows.map(({l,i})=>`<tr><td class="lead"><b>${esc(l.name)}</b><span>${esc(l.addr)}</span></td><td class="why">${esc(l.why)}</td><td>${av(l.caller)}</td><td>${statusBtn(l,i)}</td><td>${esc(NEXT[l.st])}</td><td>${sc(l)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">Nothing here right now</td></tr>'}
+        </tbody></table></div></div>`;
+    }).join('');
+  } else {
+    root.innerHTML = `<div class="kanwrap"><div class="kan">${ORDER.map(st=>{
+      const items = leads.map((l,i)=>({l,i})).filter(x=>x.l.st===st);
+      return `<div class="kcol"><div class="kcol-h" style="--sc:${STATUS[st].c}"><span>${STATUS[st].label}</span><span>${items.length}</span></div>
+        ${items.map(({l,i})=>`<div class="kcard"><b>${esc(l.name)}</b><span class="why">${esc(l.why)}</span><button type="button" class="st" style="--sc:${STATUS[l.st].c};min-height:26px;margin-top:4px" data-i="${i}" aria-label="Status: ${esc(STATUS[l.st].label)}. Click to change.">Move on</button><div class="foot">${av(l.caller)}<span>${esc(NEXT[l.st])}</span></div></div>`).join('')}</div>`;
+    }).join('')}</div></div>`;
+  }
+  root.querySelectorAll('.st[data-i]').forEach(b=>b.addEventListener('click',()=>{
+    const l = leads[+b.dataset.i];
+    l.st = ORDER[(ORDER.indexOf(l.st)+1) % ORDER.length];
+    renderBoard();
+  }));
+}
+
+buildCards(); buildControls(); render(); buildPhases(); renderBoard();
+</script>

@@ -1,0 +1,132 @@
+// Request and response shapes for the public REST API (v1).
+// The same Zod schemas validate requests and generate the OpenAPI document.
+import { z } from "zod";
+import { LEAD_STATUSES } from "@/lib/lead-status";
+
+export const ErrorSchema = z.object({ error: z.string() }).meta({ id: "Error" });
+
+export const WorkspaceSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    slug: z.string().meta({ description: "Used in every workspace URL." }),
+    industry: z.string().nullable(),
+    organization: z.object({ id: z.string(), name: z.string(), plan: z.enum(["individual", "team"]) }),
+    role: z.string().meta({ description: "Your role in the account: owner, manager, rep or caller." }),
+  })
+  .meta({ id: "Workspace" });
+
+export const LeadStatusSchema = z.enum(LEAD_STATUSES).meta({ id: "LeadStatus" });
+
+export const LeadSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(["business_contact", "homeowner"]),
+    firstName: z.string(),
+    lastName: z.string().nullable(),
+    title: z.string().nullable(),
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    street: z.string().nullable(),
+    city: z.string().nullable(),
+    status: LeadStatusSchema,
+    fitScore: z.number().int().nullable(),
+    whyNow: z.string().nullable().meta({ description: "One-line reason to call now." }),
+    nextStep: z.string().nullable(),
+    source: z.string().meta({ description: "Where the lead came from: manual, sample, import or ai." }),
+    createdAt: z.string().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Lead" });
+
+export const LeadCreateSchema = z
+  .object({
+    kind: z.enum(["business_contact", "homeowner"]).default("business_contact"),
+    firstName: z.string().trim().min(1),
+    lastName: z.string().trim().optional(),
+    title: z.string().trim().optional(),
+    email: z.email().optional(),
+    phone: z.string().trim().optional(),
+    street: z.string().trim().optional(),
+    city: z.string().trim().optional(),
+    whyNow: z.string().trim().optional(),
+    status: LeadStatusSchema.default("call_today"),
+  })
+  .meta({ id: "LeadCreate" });
+
+export const LeadUpdateSchema = z
+  .object({
+    status: LeadStatusSchema.optional(),
+    whyNow: z.string().trim().nullable().optional(),
+    nextStep: z.string().trim().nullable().optional(),
+  })
+  .meta({ id: "LeadUpdate" });
+
+export const CitationSchema = z
+  .object({
+    sourceId: z.string(),
+    label: z.string(),
+    page: z.number().int().nullable().optional(),
+    url: z.string().nullable().optional(),
+    quote: z.string().nullable().optional(),
+  })
+  .meta({ id: "Citation" });
+
+export const EntryStatusSchema = z
+  .enum(["confirmed", "sourced", "derived", "inferred"])
+  .meta({
+    id: "EntryStatus",
+    description: "confirmed: a person wrote or approved it. sourced: stated in a source. derived: from best customers. inferred: an AI guess, never used in outreach.",
+  });
+
+export const PlaybookFieldSchema = z
+  .object({
+    key: z.string(),
+    section: z.string(),
+    label: z.string(),
+    type: z.enum(["text", "longtext", "list", "items"]),
+    required: z.boolean(),
+    state: z.enum(["done", "confirm", "empty"]),
+    entries: z.array(
+      z.object({
+        id: z.string(),
+        value: z.union([z.string(), z.array(z.string()), z.record(z.string(), z.string())]),
+        status: EntryStatusSchema,
+        citations: z.array(CitationSchema),
+      }),
+    ),
+  })
+  .meta({ id: "PlaybookField" });
+
+export const PlaybookSchema = z
+  .object({
+    readiness: z.object({
+      percent: z.number().int(),
+      requiredDone: z.number().int(),
+      requiredTotal: z.number().int(),
+      ready: z.boolean(),
+    }),
+    fields: z.array(PlaybookFieldSchema),
+  })
+  .meta({ id: "Playbook" });
+
+export const PlaybookVersionSchema = z
+  .object({
+    version: z.number().int(),
+    readiness: z.number().int(),
+    note: z.string().nullable(),
+    createdAt: z.string().meta({ format: "date-time" }),
+    snapshot: z.record(z.string(), z.unknown()).meta({ description: "The published playbook. Inferred answers are never included." }),
+  })
+  .meta({ id: "PlaybookVersion" });
+
+export const SourceSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(["website", "file", "note", "customer_site"]),
+    title: z.string(),
+    url: z.string().nullable(),
+    pageCount: z.number().int().nullable(),
+    charCount: z.number().int(),
+    createdAt: z.string().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Source" });

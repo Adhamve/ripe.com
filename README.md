@@ -1,0 +1,62 @@
+# ripe (working name)
+
+An AI sales engine with its own CRM. Agencies run it for their clients first: the AI researches leads and prepares call briefs, human callers make the calls, and everything lives in a board-style CRM with one workspace per client. Companies buy it directly later, on Individual or Team plans.
+
+| | |
+|---|---|
+| Product plan | [`docs/blueprint.html`](docs/blueprint.html) ([published version](https://claude.ai/artifact/BCtqCWt6PoZCa3A4Hxk2Sk)) |
+| Architecture | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Competition | [`docs/COMPETITION.md`](docs/COMPETITION.md), [`CLINCHY_TEARDOWN.md`](CLINCHY_TEARDOWN.md) |
+| API reference | Swagger UI at `/docs/api` when the app is running; spec at `/api/v1/openapi.json` |
+| Local setup and test logins | [`web/DEV.md`](web/DEV.md) |
+
+## Status
+
+| Phase | What | State |
+|---|---|---|
+| 0 | Foundation: accounts, roles, client workspaces, CRM data model, call board | Done |
+| 1 | Orientation: sources, AI drafting with citations, interview, playbook versions | Done |
+| 2 | Campaign plan and live map | Next |
+| 3 | Lead engine and built-in CRM pages | Planned |
+| 4 | Writing and approval | Planned |
+| 5 | Email sending and call queue (first version for the agency) | Planned |
+| 6 | Inbox, reports, sync to other CRMs | Planned |
+| 7 | Self-serve billing, more channels | Planned |
+
+## Quick start
+
+Needs Node 20+, Docker, and (for free AI) [Ollama](https://ollama.com).
+
+```powershell
+cd web
+npm install
+copy .env.example .env.local   # then fill in BETTER_AUTH_SECRET
+npm run db:up
+npm run db:migrate
+npm run dev
+```
+
+Open http://localhost:3000, create an account, and follow onboarding.
+
+## AI
+
+AI is switchable in `web/.env.local`:
+
+| Setting | Cost | Use |
+|---|---|---|
+| `AI_PROVIDER=ollama` with `OLLAMA_MODEL=qwen2.5:7b` | Free, runs on your computer | Development |
+| `AI_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` | Paid per token (Claude Opus 5.5) | Production quality |
+| `AI_PROVIDER=off` | None | AI buttons explain how to turn it on |
+
+A Claude.ai subscription can't power the app's AI features: Anthropic's terms keep subscriptions for personal use in Claude's own apps. The app needs either a local model or an API key.
+
+## Repository layout
+
+```
+docs/                 product plan, architecture, competition research
+web/                  the Next.js app
+  drizzle/            SQL migrations (generated)
+  src/app/            pages, server actions, REST API (src/app/api/v1)
+  src/db/schema/      database tables (auth, CRM, playbook)
+  src/lib/            auth, permissions, AI, playbook logic, API schemas
+```

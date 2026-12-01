@@ -1,0 +1,22 @@
+# Local Postgres for development. Production uses a managed Postgres (e.g. Neon) via DATABASE_URL.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ripe-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ripe
+      POSTGRES_PASSWORD: ripe_local_dev
+      POSTGRES_DB: ripe
+    ports:
+      - "5433:5432"
+    volumes:
+      - ripe-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ripe -d ripe"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  ripe-db-data:
