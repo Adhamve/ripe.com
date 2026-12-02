@@ -64,6 +64,18 @@ A campaign (`campaign` table) holds one **plan**: a JSON object validated by `Ca
 - **Approval.** Owners and managers approve a complete plan (`approvalProblems`). Any later change sends it back to draft. Sending arrives in phase 5.
 - **Playbook impact.** When a newer playbook version is published, `changedFields` finds the sections it changed, and the map marks the steps that use them in blue. The playbook overview lists the campaigns still on older versions.
 
+## Leads (phase 3)
+
+- **Import** (`web/src/lib/leads/import.ts`, `csv.ts`): CSV with automatic column matching for common header spellings. Duplicates (same email in the workspace) and companies on the published playbook's do-not-contact list are skipped. Companies are created or reused by domain or name.
+- **Free email check** (`email-check.ts`): valid format, and the domain has mail servers (MX). A "null MX" counts as no mail. It doesn't contact the mail server, so it can't confirm the mailbox exists. A paid verifier can be added later.
+- **Research** (`research.ts`): reads up to 4 pages of the company's website, then asks the AI for facts with quotes, a why-now line, and a fit score against the playbook.
+  - A fact is saved as `sourced` only if its quote appears word for word on a page that was read, and the link is corrected to that page.
+  - Anything else is `inferred` and never used in messages.
+  - The why-now line must rest on a verified fact. With no verified facts there is no fit score.
+  - Research runs in a background queue, one lead at a time, started with `after()`.
+- **CRM pages:** a contact page per lead (facts with sources, fit, timeline, notes, pipeline) and a pipeline board (`deal` by `pipeline_stage`).
+- **Not built yet:** paid lead search (needs a data provider), Do Not Call scrubbing, and homeowner data (property records, storm reports). These wait on the agency's answers about who they call.
+
 ## AI layer
 
 `generateStructured({ system, user, schema })` in `web/src/lib/ai/client.ts` returns data validated against a Zod schema, whichever provider runs it:

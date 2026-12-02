@@ -129,10 +129,17 @@ export const person = pgTable(
     nextStepAt: timestamp("next_step_at", { withTimezone: true }),
     ownerId: text("owner_id").references(() => user.id, { onDelete: "set null" }),
     source: text("source").notNull().default("manual"),
+    // Free email check: "valid" (format ok, domain receives mail), "no_mx", "invalid", "unchecked".
+    emailStatus: text("email_status").notNull().default("unchecked"),
+    // Lead research: "idle" | "queued" | "running" | "done" | "failed".
+    researchStatus: text("research_status").notNull().default("idle"),
+    researchError: text("research_error"),
+    researchedAt: timestamp("researched_at", { withTimezone: true }),
+    fitReason: text("fit_reason"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("person_ws_status_idx").on(t.workspaceId, t.status)],
+  (t) => [index("person_ws_status_idx").on(t.workspaceId, t.status), index("person_ws_email_idx").on(t.workspaceId, t.email)],
 );
 
 export const deal = pgTable(

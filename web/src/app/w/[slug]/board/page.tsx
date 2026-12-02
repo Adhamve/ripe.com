@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink, Button } from "@/components/ui/button";
 import { Mark, MarginNote } from "@/components/ui/mark";
 import { Avatar, EmptyState, PageHeader, Panel } from "@/components/ui/misc";
@@ -146,7 +147,9 @@ export default async function BoardPage({ params }: { params: Promise<{ slug: st
                     <div key={l.id} role="row" className={`${COLS} items-center border-b border-desk px-4 py-2.5 last:border-b-0`}>
                       <div role="cell" className="flex min-w-0 flex-col">
                         <span className="truncate font-bold">
-                          {name}
+                          <Link href={`/w/${slug}/people/${l.id}`} className="hover:underline">
+                            {name}
+                          </Link>
                           {l.source === "sample" ? (
                             <span className="ml-2 rounded border border-line px-1.5 py-px text-[10px] font-semibold tracking-wide text-muted uppercase">
                               Sample

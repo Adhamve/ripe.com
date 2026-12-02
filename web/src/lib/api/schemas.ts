@@ -34,10 +34,61 @@ export const LeadSchema = z
     fitScore: z.number().int().nullable(),
     whyNow: z.string().nullable().meta({ description: "One-line reason to call now." }),
     nextStep: z.string().nullable(),
-    source: z.string().meta({ description: "Where the lead came from: manual, sample, import or ai." }),
+    source: z.string().meta({ description: "Where the lead came from: manual, sample, import, api." }),
+    emailStatus: z.enum(["valid", "no_mx", "invalid", "unchecked"]).meta({ description: "Free check: format, and whether the domain receives mail." }),
+    researchStatus: z.enum(["idle", "queued", "running", "done", "failed"]),
+    fitReason: z.string().nullable(),
     createdAt: z.string().meta({ format: "date-time" }),
   })
   .meta({ id: "Lead" });
+
+export const LeadImportSchema = z
+  .object({
+    csv: z.string().min(1).meta({ description: "CSV text with a header row. Common header spellings are recognized." }),
+    kind: z.enum(["business_contact", "homeowner"]).default("business_contact"),
+  })
+  .meta({ id: "LeadImport" });
+
+export const LeadImportResultSchema = z
+  .object({
+    added: z.number().int(),
+    duplicates: z.number().int(),
+    skippedDnc: z.number().int(),
+    skippedEmpty: z.number().int(),
+    emailIssues: z.number().int(),
+    matched: z.array(z.string()),
+    ignored: z.array(z.string()),
+  })
+  .meta({ id: "LeadImportResult" });
+
+export const ResearchRequestSchema = z
+  .object({ ids: z.array(z.string()).max(200).optional().meta({ description: "Leads to research. Leave out to research every business lead not researched yet." }) })
+  .meta({ id: "ResearchRequest" });
+
+export const FactSchema = z
+  .object({
+    id: z.string(),
+    statement: z.string(),
+    status: z.enum(["sourced", "confirmed", "inferred"]).meta({ description: "sourced: the quote was found word for word on the page. inferred: not verified, never used in messages." }),
+    sourceLabel: z.string().nullable(),
+    sourceUrl: z.string().nullable(),
+    createdAt: z.string().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Fact" });
+
+export const DealSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    stageKey: z.string(),
+    personId: z.string().nullable(),
+    companyId: z.string().nullable(),
+    valueCents: z.number().int().nullable(),
+    createdAt: z.string().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Deal" });
+
+export const DealUpdateSchema = z.object({ stageKey: z.string().min(1) }).meta({ id: "DealUpdate" });
 
 export const LeadCreateSchema = z
   .object({

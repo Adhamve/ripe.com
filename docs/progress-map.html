@@ -84,7 +84,7 @@ a:hover{text-decoration-color:var(--fg)}
     <p class="muted" style="margin-top:6px">What we're building, what's done, and what's next. Working name; the product name is still open.</p>
     <div class="props">
       <span class="k">Last updated</span><span id="updated"></span>
-      <span class="k">Stage</span><span>Building. Phases 0 to 2 are done; phase 3 is in progress.</span>
+      <span class="k">Stage</span><span>Building. Phases 0 to 3 are done; phase 4 is next.</span>
       <span class="k">First user</span><span>Partner's call-center agency (roofing clients)</span>
     </div>
   </header>
@@ -164,7 +164,7 @@ const MAP = {t:'Sales Engine', c:[
     {t:'0 · Foundation', s:'done'},
     {t:'1 · Orientation', s:'done'},
     {t:'2 · Plan and live map', s:'done'},
-    {t:'3 · Lead engine + CRM', s:'todo'},
+    {t:'3 · Lead engine + CRM', s:'done', n:'paid lead search waits on a decision'},
     {t:'4 · Writing and approval', s:'todo'},
     {t:'5 · Email + call queue', s:'todo', n:'first agency version'},
     {t:'6 · Inbox, reports, sync', s:'todo'},
@@ -173,16 +173,18 @@ const MAP = {t:'Sales Engine', c:[
   {t:'Product name', s:'todo'},
 ]};
 const NOW = [
-  {t:'Phase 3: Lead engine + CRM', n:'Lead import, research with sources, contact pages, pipeline board'},
+  {t:'Phase 4: Writing and approval', n:'Personalized emails from verified facts, approval queue'},
 ];
 const NEXT = [
-  {t:'Phase 4: Writing and approval', n:'Personalized emails from cited facts, approval queue'},
+  {t:'Phase 5: Email sending + call queue', n:'Connect mailboxes, run sequences, log calls'},
 ];
 const WAITING = [
+  {t:'Paid lead data', n:'A lead-search provider (e.g. Apollo) costs money; free import works now'},
   {t:'Answers from the agency', n:'Who they call, CRM and dialer, pricing'},
   {t:'Product name', n:'Needed before branding and domain'},
 ];
 const LOG = [
+  {d:'2 Dec 2026', t:'Built phase 3: CSV import, free email checks, AI research that keeps only facts whose quotes are found on the page, contact pages, pipeline board.'},
   {d:'2 Dec 2026', t:'Built phase 2: campaign plans with a live map, every change saved as a version, AI edits in plain words (free local model), playbook impact preview. Tested end to end.'},
   {d:'2 Dec 2026', t:'Clarified the product description: email outreach (sequences, follow-ups, replies) is the core; calling is a second channel.'},
   {d:'1 Dec 2026', t:'Code pushed to GitHub (private repo), tagged phase-1.'},

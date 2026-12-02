@@ -23,7 +23,7 @@ export default function Home() {
           replies until a meeting is booked. Your callers can work the same list, with a brief for every call. Everything
           lives in one CRM, with a workspace for each client.
         </p>
-        <MarginNote className="text-xl">Built for agencies that book appointments for their clients.</MarginNote>
+        <MarginNote className="text-xl">Built for agencies that run outbound for their clients, and the teams they serve.</MarginNote>
         <div className="flex flex-wrap gap-3">
           <ButtonLink href="/sign-up" size="lg">
             Create your account

@@ -38,6 +38,7 @@ export function buildOpenApi() {
     tags: [
       { name: "Workspaces", description: "One workspace per client (Team plan) or per company (Individual plan)." },
       { name: "Leads", description: "People to call or write to. Status changes are logged in the lead's history." },
+      { name: "Pipeline", description: "Deals by stage: new lead, contacted, meeting booked, won, lost." },
       { name: "Playbook", description: "What the company taught the AI during orientation, with a source on every answer." },
       { name: "Campaigns", description: "Plans built on the published playbook. Every change is a new version; the map is drawn from the plan." },
     ],
@@ -70,6 +71,41 @@ export function buildOpenApi() {
           parameters: [slugParam, idParam],
           requestBody: { required: true, content: { "application/json": { schema: ref("LeadUpdate") } } },
           responses: { "200": ok("The updated lead.", ref("Lead")), "400": err("Invalid body."), "403": err("Your role can't change leads."), ...common },
+        },
+      },
+      "/workspaces/{slug}/leads/import": {
+        post: {
+          tags: ["Leads"],
+          summary: "Import leads from CSV",
+          description: "Duplicates (same email) and do-not-contact companies are skipped. Every email gets a free check (format and mail domain).",
+          parameters: [slugParam],
+          requestBody: { required: true, content: { "application/json": { schema: ref("LeadImport") } } },
+          responses: { "201": ok("What was imported and skipped.", ref("LeadImportResult")), "400": err("Unreadable CSV."), "403": err("Your role can't import leads."), ...common },
+        },
+      },
+      "/workspaces/{slug}/leads/research": {
+        post: {
+          tags: ["Leads"],
+          summary: "Research leads",
+          description: "Queues leads for background research: the company website is read, facts are kept only when their quote is found on the page, and fit and why-now are set.",
+          parameters: [slugParam],
+          requestBody: { required: false, content: { "application/json": { schema: ref("ResearchRequest") } } },
+          responses: { "202": ok("How many leads were queued.", { type: "object", properties: { queued: { type: "integer" } } }), "409": err("AI is off."), ...common },
+        },
+      },
+      "/workspaces/{slug}/leads/{id}/facts": {
+        get: { tags: ["Leads"], summary: "List a lead's facts", parameters: [slugParam, idParam], responses: { "200": ok("Facts with their sources.", arrayOf("Fact")), ...common } },
+      },
+      "/workspaces/{slug}/deals": {
+        get: { tags: ["Pipeline"], summary: "List deals", parameters: [slugParam], responses: { "200": ok("Every deal in the pipeline.", arrayOf("Deal")), ...common } },
+      },
+      "/workspaces/{slug}/deals/{id}": {
+        patch: {
+          tags: ["Pipeline"],
+          summary: "Move a deal",
+          parameters: [slugParam, idParam],
+          requestBody: { required: true, content: { "application/json": { schema: ref("DealUpdate") } } },
+          responses: { "200": ok("The moved deal.", ref("Deal")), "400": err("Unknown stage."), ...common },
         },
       },
       "/workspaces/{slug}/playbook": {

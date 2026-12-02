@@ -17,6 +17,9 @@ export const leadColumns = {
   whyNow: person.whyNow,
   nextStep: person.nextStep,
   source: person.source,
+  emailStatus: person.emailStatus,
+  researchStatus: person.researchStatus,
+  fitReason: person.fitReason,
   createdAt: person.createdAt,
 };
 
