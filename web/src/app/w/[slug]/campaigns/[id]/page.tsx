@@ -29,6 +29,7 @@ import {
   usePlaybookVersion,
 } from "../actions";
 import { DraftsPanel } from "./drafts-panel";
+import { SendingPanel } from "./sending-panel";
 import { MapView } from "./map-view";
 
 export const instant = false; // depends on the signed-in user
@@ -233,6 +234,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
       </Panel>
 
       <DraftsPanel slug={slug} campaignId={c.id} workspaceId={ctx.workspace.id} canEdit={canEdit} />
+      <SendingPanel slug={slug} campaign={c} canApprove={canApprove} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
@@ -473,9 +475,9 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
               Approval
             </h2>
             <Panel className="flex flex-col gap-2 p-4">
-              {c.status === "ready" ? (
+              {c.status !== "draft" ? (
                 <p className="text-sm">
-                  Approved{c.approvedAt ? ` on ${c.approvedAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}. Any change sends it back to draft.
+                  Approved{c.approvedAt ? ` on ${c.approvedAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}. Any change sends it back to draft and pauses sending.
                 </p>
               ) : problems.length ? (
                 <ul className="list-disc pl-5 text-sm text-ink-soft">
@@ -484,9 +486,9 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-ink-soft">The plan is complete. Approving it locks this version for sending, which arrives in phase 5.</p>
+                <p className="text-sm text-ink-soft">The plan is complete. Approving it locks this version; then choose a mailbox and start sending.</p>
               )}
-              {canApprove && c.status !== "ready" ? (
+              {canApprove && c.status === "draft" ? (
                 <ActionForm action={approveCampaign} slug={slug} submitLabel="Approve this plan" pendingLabel="Approving…" disabled={problems.length > 0}>
                   <input type="hidden" name="campaignId" value={c.id} />
                 </ActionForm>

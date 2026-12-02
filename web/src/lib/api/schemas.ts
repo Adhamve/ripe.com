@@ -1,6 +1,8 @@
 // Request and response shapes for the public REST API (v1).
 // The same Zod schemas validate requests and generate the OpenAPI document.
 import { z } from "zod";
+import { CALL_OUTCOME_KEYS, type CallOutcome } from "@/lib/sending/calls";
+import { MailboxInputSchema } from "@/lib/sending/mailboxes";
 import { CampaignPlanSchema, StepSchema } from "@/lib/campaigns/plan";
 import { LEAD_STATUSES } from "@/lib/lead-status";
 
@@ -269,3 +271,86 @@ export const DraftReviewSchema = z
 export const EnrollRequestSchema = z
   .object({ ids: z.array(z.string()).max(1000).optional().meta({ description: "Leads to enroll. Leave out to enroll every lead not marked not interested." }) })
   .meta({ id: "EnrollRequest" });
+
+export const MailboxSchema = z
+  .object({
+    id: z.string(),
+    fromName: z.string(),
+    fromEmail: z.string(),
+    replyTo: z.string().nullable(),
+    smtpHost: z.string(),
+    smtpPort: z.number().int(),
+    smtpSecure: z.boolean(),
+    smtpUser: z.string().nullable(),
+    hasPassword: z.boolean().meta({ description: "The password itself is stored encrypted and never returned." }),
+    postalAddress: z.string(),
+    dailyLimit: z.number().int(),
+    timezone: z.string(),
+    sendWindow: z.enum(["business", "always"]),
+    status: z.enum(["untested", "ok", "error"]).meta({ description: "Campaigns can send only from a mailbox whose test passed (ok)." }),
+    lastError: z.string().nullable(),
+    lastTestedAt: z.string().nullable().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Mailbox" });
+
+export const MailboxCreateSchema = MailboxInputSchema.meta({
+  id: "MailboxCreate",
+  description: "An SMTP mailbox. It is tested on creation by sending an email to you.",
+});
+
+export const LaunchRequestSchema = z
+  .object({ mailboxId: z.string().optional().meta({ description: "Required when the plan has email on." }) })
+  .meta({ id: "LaunchRequest" });
+
+export const SendingStatsSchema = z
+  .object({
+    status: z.enum(["draft", "ready", "active", "paused", "done"]),
+    mailboxId: z.string().nullable(),
+    running: z.number().int().meta({ description: "Leads whose sequence is running." }),
+    waiting: z.number().int().meta({ description: "Enrolled leads waiting for their drafts." }),
+    finished: z.number().int(),
+    stopped: z.number().int().meta({ description: "Stopped by an unsubscribe, a booking or a no." }),
+    sent: z.number().int(),
+    sentToday: z.number().int().meta({ description: "Emails sent in the last 24 hours." }),
+    failed: z.number().int(),
+    skipped: z.number().int(),
+    callsDue: z.number().int(),
+    callsDone: z.number().int(),
+  })
+  .meta({ id: "SendingStats" });
+
+export const OutreachSchema = z
+  .object({
+    id: z.string(),
+    leadId: z.string(),
+    stepId: z.string(),
+    channel: z.enum(["email", "call", "linkedin_invite", "linkedin_message"]),
+    status: z.enum(["sending", "sent", "failed", "skipped", "due", "done"]),
+    subject: z.string().nullable(),
+    toEmail: z.string().nullable(),
+    note: z.string().nullable().meta({ description: "Why a step was skipped or failed, or the caller's note." }),
+    outcome: z.string().nullable(),
+    dueAt: z.string().meta({ format: "date-time" }),
+    doneAt: z.string().nullable().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Outreach", description: "One sequence step that came due for a lead." });
+
+export const CallOutcomeSchema = z.enum(CALL_OUTCOME_KEYS as [CallOutcome, ...CallOutcome[]]).meta({ id: "CallOutcome" });
+
+export const DueCallSchema = z
+  .object({
+    id: z.string(),
+    leadId: z.string(),
+    name: z.string(),
+    phone: z.string().nullable(),
+    whyNow: z.string().nullable(),
+    campaignId: z.string(),
+    campaignName: z.string(),
+    brief: z.string().nullable().meta({ description: "The call brief written for this step." }),
+    dueAt: z.string().meta({ format: "date-time" }),
+  })
+  .meta({ id: "DueCall" });
+
+export const CallLogSchema = z
+  .object({ outcome: CallOutcomeSchema, note: z.string().max(2000).optional() })
+  .meta({ id: "CallLog", description: "booked moves the deal to Meeting booked and stops the sequence; not_interested stops it." });

@@ -18,5 +18,15 @@ services:
       timeout: 3s
       retries: 30
 
+  # Local test mailbox: catches every email the app sends, so nothing reaches a real inbox.
+  # SMTP on localhost:1025, web UI at http://localhost:8025.
+  mail:
+    image: axllent/mailpit:v1.33.1
+    container_name: ripe-mail
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   ripe-db-data:

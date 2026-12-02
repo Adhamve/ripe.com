@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { DraftCheck } from "@/db/schema";
 import { db } from "@/db";
 import { campaign, campaignLead, fact, messageDraft, person } from "@/db/schema";
@@ -17,6 +17,7 @@ export async function enrollLeads(campaignId: string, workspaceId: string, ids?:
       and(
         eq(person.workspaceId, workspaceId),
         ne_notInterested(),
+        isNull(person.unsubscribedAt),
         notInArray(person.id, already),
         ids?.length ? inArray(person.id, ids) : undefined,
       ),

@@ -23,6 +23,20 @@ For Ollama, install it, then run `ollama pull gemma4:12b`. Thinking is turned of
 
 With `AI_PROVIDER=off` everything else works; the AI buttons explain what's missing. Playbook runs are logged in `playbook_run`; each message draft stores the model that wrote it.
 
+## Email sending (local)
+
+`npm run db:up` also starts **Mailpit**, a local test mailbox. It accepts every email on `localhost:1025` and shows them at http://localhost:8025, so nothing reaches a real inbox. In the app, go to Settings, then Mailboxes, and choose **Add the local test mailbox**.
+
+To watch a whole sequence in a few minutes, set a short sequence day in `.env.local` and restart:
+
+```
+SEQUENCE_DAY_SECONDS=20   # test mode; remove it for real use (default is one day)
+```
+
+The sequence clock runs every 30 seconds while `npm run dev` runs (`src/instrumentation.ts`). Set `SEQUENCE_CLOCK=off` to stop it. In production, set `CRON_SECRET` and call `GET /api/internal/tick` with `Authorization: Bearer <CRON_SECRET>` every minute.
+
+Before sending real email, connect a real mailbox: for Google Workspace, `smtp.gmail.com`, port 465, secure on, and an app password. Keep the daily limit at 20 to 30 for a new mailbox.
+
 ## Local test accounts
 
 These exist only in the local Docker database and are used for testing.

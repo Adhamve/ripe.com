@@ -27,7 +27,7 @@ export function buildOpenApi() {
       title: `${APP_NAME} API`,
       version: "1.0.0",
       description: [
-        "REST API for workspaces, leads, the Sales Playbook, campaigns and message drafts.",
+        "REST API for workspaces, leads, the Sales Playbook, campaigns, message drafts, sending and calls.",
         "",
         "**Authentication:** sign in to the app in this browser first. Requests use your session cookie, so \"Try it out\" works here directly. API keys for server-to-server use are planned.",
         "",
@@ -42,6 +42,8 @@ export function buildOpenApi() {
       { name: "Playbook", description: "What the company taught the AI during orientation, with a source on every answer." },
       { name: "Campaigns", description: "Plans built on the published playbook. Every change is a new version; the map is drawn from the plan." },
       { name: "Drafts", description: "Messages and call briefs written for each enrolled lead. Nothing goes out until it is approved." },
+      { name: "Sending", description: "Mailboxes and running sequences. Emails go out on schedule within daily limits; every email has a postal address and an unsubscribe link." },
+      { name: "Calls", description: "The call queue for human callers, and call outcomes." },
     ],
     security: [{ sessionCookie: [] }],
     paths: {
@@ -192,6 +194,59 @@ export function buildOpenApi() {
             "422": ok("The edited text has blockers; nothing was approved.", { type: "object", properties: { error: { type: "string" }, blockers: { type: "array", items: { type: "string" } } } }),
             ...common,
           },
+        },
+      },
+      "/workspaces/{slug}/mailboxes": {
+        get: { tags: ["Sending"], summary: "List mailboxes", parameters: [slugParam], responses: { "200": ok("Mailboxes, without passwords.", arrayOf("Mailbox")), ...common } },
+        post: {
+          tags: ["Sending"],
+          summary: "Connect a mailbox",
+          description: "Saves the mailbox (password encrypted), logs in and sends a test email to you. Owners and managers only.",
+          parameters: [slugParam],
+          requestBody: { required: true, content: { "application/json": { schema: ref("MailboxCreate") } } },
+          responses: { "201": ok("The mailbox, with the test result in status and lastError.", ref("Mailbox")), "400": err("Invalid body."), "403": err("Only owners and managers can manage mailboxes."), ...common },
+        },
+      },
+      "/workspaces/{slug}/campaigns/{id}/launch": {
+        post: {
+          tags: ["Sending"],
+          summary: "Start or resume sending",
+          description: "Needs an approved plan, at least one enrolled lead and, when email is on, a mailbox whose test passed. Each lead starts once its drafts are written; only approved drafts are sent.",
+          parameters: [slugParam, idParam],
+          requestBody: { required: false, content: { "application/json": { schema: ref("LaunchRequest") } } },
+          responses: {
+            "200": ok("Sending stats after launch.", ref("SendingStats")),
+            "403": err("Only owners and managers can start sending."),
+            "409": ok("Not ready to send.", { type: "object", properties: { error: { type: "string" }, problems: { type: "array", items: { type: "string" } } } }),
+            ...common,
+          },
+        },
+      },
+      "/workspaces/{slug}/campaigns/{id}/pause": {
+        post: { tags: ["Sending"], summary: "Pause sending", parameters: [slugParam, idParam], responses: { "200": ok("Sending stats.", ref("SendingStats")), "403": err("Only owners and managers can pause sending."), ...common } },
+      },
+      "/workspaces/{slug}/campaigns/{id}/sending": {
+        get: { tags: ["Sending"], summary: "Get sending stats", parameters: [slugParam, idParam], responses: { "200": ok("What the sequence has done so far.", ref("SendingStats")), ...common } },
+      },
+      "/workspaces/{slug}/campaigns/{id}/outreach": {
+        get: {
+          tags: ["Sending"],
+          summary: "List sequence steps that ran",
+          description: "Every email sent, failed or skipped, and every call queued or logged, newest first.",
+          parameters: [slugParam, idParam],
+          responses: { "200": ok("Steps that came due.", arrayOf("Outreach")), ...common },
+        },
+      },
+      "/workspaces/{slug}/calls": {
+        get: { tags: ["Calls"], summary: "List calls due now", parameters: [slugParam], responses: { "200": ok("The call queue, oldest first.", arrayOf("DueCall")), ...common } },
+      },
+      "/workspaces/{slug}/calls/{id}": {
+        post: {
+          tags: ["Calls"],
+          summary: "Log a call",
+          parameters: [slugParam, idParam],
+          requestBody: { required: true, content: { "application/json": { schema: ref("CallLog") } } },
+          responses: { "200": ok("Logged.", { type: "object", properties: { ok: { type: "boolean" } } }), "400": err("Invalid body."), "409": err("Already logged."), ...common },
         },
       },
       "/workspaces/{slug}/sources": {

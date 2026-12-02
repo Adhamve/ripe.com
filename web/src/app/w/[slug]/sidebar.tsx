@@ -37,6 +37,7 @@ export function Sidebar({ slug, workspaceName, orgName, plan, role, userName, wo
 
   const settings = [
     ...(isTeam ? [{ href: "settings/members", label: "Members" }] : []),
+    { href: "settings/mailboxes", label: "Mailboxes" },
     { href: "settings/workspaces", label: isTeam ? "Clients" : "Workspace" },
   ];
 

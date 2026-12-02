@@ -27,6 +27,9 @@ export const campaign = pgTable(
     revision: integer("revision").notNull().default(1),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     approvedById: text("approved_by_id").references(() => user.id, { onDelete: "set null" }),
+    // The mailbox emails go out from (set at launch). A plain id: the mailbox table references campaign tables.
+    mailboxId: text("mailbox_id"),
+    launchedAt: timestamp("launched_at", { withTimezone: true }),
     createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -66,9 +69,14 @@ export const campaignLead = pgTable(
     personId: text("person_id")
       .notNull()
       .references(() => person.id, { onDelete: "cascade" }),
-    // "enrolled" | "queued" | "writing" | "written" | "failed" | "stopped"
+    // Writing: "enrolled" | "queued" | "writing" | "written" | "failed"
     status: text("status").notNull().default("enrolled"),
     error: text("error"),
+    // Sequence: "not_started" | "active" | "finished" | "stopped"
+    sequenceStatus: text("sequence_status").notNull().default("not_started"),
+    // Why a sequence stopped: "replied" | "unsubscribed" | "booked" | "not_interested" | "bounced" | "removed"
+    stopReason: text("stop_reason"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("campaign_lead_unique").on(t.campaignId, t.personId)],

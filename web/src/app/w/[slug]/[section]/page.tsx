@@ -8,7 +8,6 @@ export const instant = false; // depends on the signed-in user
 
 // Screens that arrive in later phases of the build plan.
 const SECTIONS: Record<string, { title: string; phase: string; body: string }> = {
-  today: { title: "Today", phase: "Phase 5", body: "Your call queue for the day: who to call next, with the brief on screen and one-click outcomes." },
   inbox: { title: "Inbox", phase: "Phase 6", body: "Every reply from every campaign, sorted by intent, with drafted answers." },
   reports: { title: "Reports", phase: "Phase 6", body: "Calls, connects, meetings and wins by caller, by client and by campaign." },
 };

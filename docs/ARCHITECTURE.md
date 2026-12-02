@@ -92,6 +92,25 @@ A campaign (`campaign` table) holds one **plan**: a JSON object validated by `Ca
 - **Review page** (`/w/{slug}/campaigns/{id}/review`): edit and approve, write again, reject, or approve every draft with no flags. Approval re-runs the checks on the edited text (`approve` in `service.ts`), shared with the API.
 - **Nothing is sent yet.** Approved drafts wait for phase 5.
 
+## Sending and calls (phase 5)
+
+- **Mailboxes** (`mailbox` table, `web/src/lib/sending/mailboxes.ts`): SMTP settings per workspace. The password is encrypted with AES-256-GCM (`web/src/lib/secret-box.ts`, key derived from `BETTER_AUTH_SECRET`) and never returned. Each mailbox has a daily limit, a time zone and a sending window (weekdays 8:00 to 18:00, or any time). A mailbox is usable only after its test passes: log in, then send a test email to the person connecting it.
+- **Launch** (`web/src/lib/sending/campaigns.ts`): an approved plan, at least one enrolled lead and, with email on, a working mailbox. Any later change to the plan sends it back to draft, which pauses sending.
+- **Runner** (`runSequences` in `web/src/lib/sending/runner.ts`): one pass over every sending campaign.
+  - A lead's sequence starts once its drafts are written. A step is due at start + day x `SEQUENCE_DAY_SECONDS` (one real day by default).
+  - **Email:** sent only if its draft is approved, the mailbox works, it's inside the sending window, and both the campaign's and the mailbox's 24-hour limits have room. An unapproved draft holds the lead's sequence until someone reviews it; a rejected one is skipped. Follow-ups thread under the first email (`In-Reply-To`).
+  - **Calls:** a due call step becomes an `outreach` row with status `due`, shown on the Today page.
+  - **LinkedIn:** skipped (not connected yet).
+  - **Stops:** unsubscribed, booked or not interested stops the lead's sequence before the next step.
+  - Each step runs at most once per lead (unique index on lead + step, claimed before sending). Each mailbox sends at most one email per pass, which spaces sends about 30 seconds apart.
+- **Clock:** `web/src/instrumentation.ts` calls `GET /api/internal/tick` every 30 seconds while the server runs. On hosts without long-running servers, point a cron job at the same URL with `Authorization: Bearer $CRON_SECRET`.
+- **Every email** has the mailbox's postal address and a signed unsubscribe link in the footer, plus `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribe (RFC 8058). The link (`/u/{token}`) shows the sender's name, not ours; a forged token is refused. Unsubscribing stops every sequence for that person, and they're never enrolled again.
+- **Call queue** (`/w/{slug}/today`, `web/src/lib/sending/calls.ts`): due calls, oldest first, with the phone number, why-now line and call brief. One click logs the outcome:
+  - Every outcome updates the lead's status and timeline.
+  - **Booked** moves the deal to Meeting booked and stops the sequence.
+  - **Not interested** stops it.
+  - **Wrong number** skips that person's other calls.
+
 ## AI layer
 
 `generateStructured({ system, user, schema })` in `web/src/lib/ai/client.ts` returns data validated against a Zod schema, whichever provider runs it:

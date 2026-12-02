@@ -10,7 +10,7 @@ export function apiError(status: number, error: string) {
   return Response.json({ error }, { status });
 }
 
-type WorkspaceCtx = NonNullable<Awaited<ReturnType<typeof findWorkspaceForUser>>> & { userId: string };
+type WorkspaceCtx = NonNullable<Awaited<ReturnType<typeof findWorkspaceForUser>>> & { userId: string; userEmail: string };
 
 /**
  * Authenticate an API request (session cookie) and resolve the workspace in the URL.
@@ -21,7 +21,7 @@ export async function apiWorkspace(req: Request, slug: string): Promise<{ ctx: W
   if (!session) return { response: apiError(401, "Sign in first. The API uses your session cookie.") };
   const found = await findWorkspaceForUser(slug, session.user.id);
   if (!found) return { response: apiError(404, "Workspace not found.") };
-  return { ctx: { ...found, userId: session.user.id } };
+  return { ctx: { ...found, userId: session.user.id, userEmail: session.user.email } };
 }
 
 export async function readJson(req: Request): Promise<unknown> {

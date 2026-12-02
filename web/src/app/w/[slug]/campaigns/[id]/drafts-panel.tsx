@@ -1,4 +1,4 @@
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/misc";
 import { db } from "@/db";
@@ -24,7 +24,7 @@ export async function DraftsPanel({
   const [{ value: available }] = await db
     .select({ value: sql<number>`count(*)::int` })
     .from(person)
-    .where(and(eq(person.workspaceId, workspaceId), notInArray(person.status, ["not_interested"]), notInArray(person.id, already)));
+    .where(and(eq(person.workspaceId, workspaceId), notInArray(person.status, ["not_interested"]), isNull(person.unsubscribedAt), notInArray(person.id, already)));
   const hidden = (
     <>
       <input type="hidden" name="slug" value={slug} />
@@ -82,7 +82,7 @@ export async function DraftsPanel({
           </div>
         ) : null}
         <p className="text-[12.5px] text-muted">
-          Drafts use only verified facts and your published playbook. Each is checked automatically for invented numbers, placeholders and banned phrases. Nothing is sent yet: sending arrives in phase 5.
+          Drafts use only verified facts and your published playbook. Each is checked automatically for invented numbers, placeholders and banned phrases. Only approved drafts are ever sent.
         </p>
       </Panel>
     </section>

@@ -136,6 +136,8 @@ export const person = pgTable(
     researchError: text("research_error"),
     researchedAt: timestamp("researched_at", { withTimezone: true }),
     fitReason: text("fit_reason"),
+    // Set when the person unsubscribes. They are never emailed again from this workspace.
+    unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

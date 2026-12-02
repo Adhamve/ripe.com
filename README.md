@@ -21,8 +21,8 @@ Agencies run it for their clients first, with one workspace per client. Companie
 | 2 | Campaign plan and live map: plan versions, AI edits in plain words, playbook impact preview | Done |
 | 3 | Lead engine and CRM: CSV import, free email checks, AI research with verified quotes, contact pages, pipeline | Done (paid lead search and homeowner data wait on decisions) |
 | 4 | Writing and approval: per-lead emails and call briefs from verified facts, automatic checks, review with edits that teach the writer | Done |
-| 5 | Email sending and call queue (first version for the agency) | Next |
-| 6 | Inbox, reports, sync to other CRMs | Planned |
+| 5 | Email sending and call queue: mailboxes, sequence runner with limits and sending hours, one-click unsubscribe, call queue with outcomes | Done (real sending needs a mailbox; tested on a local test mailbox) |
+| 6 | Inbox, reports, sync to other CRMs | Next |
 | 7 | Self-serve billing, more channels | Planned |
 
 ## Quick start

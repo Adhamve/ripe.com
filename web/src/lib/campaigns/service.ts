@@ -118,7 +118,8 @@ export async function saveRevision(opts: {
         plan: next,
         revision,
         playbookVersion: pin,
-        ...(c.status === "ready" ? { status: "draft" as const, approvedAt: null, approvedById: null } : {}),
+        // A changed plan needs approval again. If it was sending, sending stops until then.
+        ...(c.status !== "draft" ? { status: "draft" as const, approvedAt: null, approvedById: null } : {}),
       })
       .where(eq(campaign.id, c.id));
     await tx.insert(campaignRevision).values({
