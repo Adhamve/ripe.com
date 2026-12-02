@@ -231,3 +231,41 @@ export const SourceSchema = z
     createdAt: z.string().meta({ format: "date-time" }),
   })
   .meta({ id: "Source" });
+
+export const DraftCheckSchema = z
+  .object({
+    level: z.enum(["blocker", "warning"]).meta({ description: "A blocker must be fixed before approval; a warning needs a human look." }),
+    message: z.string(),
+  })
+  .meta({ id: "DraftCheck" });
+
+export const DraftSchema = z
+  .object({
+    id: z.string(),
+    leadId: z.string(),
+    stepId: z.string().meta({ description: "The plan step this message is for." }),
+    channel: z.enum(["email", "call", "linkedin_message"]),
+    subject: z.string().nullable(),
+    body: z.string().meta({ description: "For calls, a brief for the caller: why now, opener, answers to objections, the ask." }),
+    status: z.enum(["pending", "approved", "rejected"]),
+    checks: z.array(DraftCheckSchema),
+    edited: z.boolean().meta({ description: "True when a person changed the text. Edits teach later drafts." }),
+    autoApproved: z.boolean(),
+    factIds: z.array(z.string()).meta({ description: "Verified facts the message uses." }),
+    model: z.string().nullable(),
+    createdAt: z.string().meta({ format: "date-time" }),
+    reviewedAt: z.string().nullable().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Draft" });
+
+export const DraftReviewSchema = z
+  .object({
+    action: z.enum(["approve", "reject"]),
+    subject: z.string().max(200).optional().meta({ description: "Edited subject (emails only)." }),
+    body: z.string().min(1).max(5000).optional().meta({ description: "Edited text. Checked again before approval." }),
+  })
+  .meta({ id: "DraftReview" });
+
+export const EnrollRequestSchema = z
+  .object({ ids: z.array(z.string()).max(1000).optional().meta({ description: "Leads to enroll. Leave out to enroll every lead not marked not interested." }) })
+  .meta({ id: "EnrollRequest" });

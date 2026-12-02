@@ -8,15 +8,20 @@ npm run dev          # http://localhost:3000
 
 After changing `src/db/schema`, run `npm run db:generate` and then `npm run db:migrate`.
 
-## AI drafting
+## AI
 
-The playbook's AI drafting uses Claude Opus 5.5 (`src/lib/playbook/draft.ts`). Add a key to `.env.local` and restart:
+All AI goes through `generateStructured` in `src/lib/ai/client.ts`: playbook drafting, campaign edits, lead research and message writing. Pick the provider in `.env.local` and restart:
 
 ```
-ANTHROPIC_API_KEY=sk-ant-...
+AI_PROVIDER=ollama          # free, runs on this machine
+OLLAMA_MODEL=gemma4:12b     # best quality we've tested locally; qwen2.5:7b is smaller and faster but repeats itself and leaks notes into messages
+# AI_PROVIDER=anthropic     # Claude Opus 5.5, paid
+# ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-Without a key everything else works; the AI buttons explain what's missing. Each draft run is logged in the `playbook_run` table with its token counts.
+For Ollama, install it, then run `ollama pull gemma4:12b`. Thinking is turned off in requests, so thinking models answer directly. Writing one lead's full sequence (about 6 messages) takes 1 to 3 minutes locally.
+
+With `AI_PROVIDER=off` everything else works; the AI buttons explain what's missing. Playbook runs are logged in `playbook_run`; each message draft stores the model that wrote it.
 
 ## Local test accounts
 

@@ -27,7 +27,7 @@ export function buildOpenApi() {
       title: `${APP_NAME} API`,
       version: "1.0.0",
       description: [
-        "REST API for workspaces, leads and the Sales Playbook.",
+        "REST API for workspaces, leads, the Sales Playbook, campaigns and message drafts.",
         "",
         "**Authentication:** sign in to the app in this browser first. Requests use your session cookie, so \"Try it out\" works here directly. API keys for server-to-server use are planned.",
         "",
@@ -41,6 +41,7 @@ export function buildOpenApi() {
       { name: "Pipeline", description: "Deals by stage: new lead, contacted, meeting booked, won, lost." },
       { name: "Playbook", description: "What the company taught the AI during orientation, with a source on every answer." },
       { name: "Campaigns", description: "Plans built on the published playbook. Every change is a new version; the map is drawn from the plan." },
+      { name: "Drafts", description: "Messages and call briefs written for each enrolled lead. Nothing goes out until it is approved." },
     ],
     security: [{ sessionCookie: [] }],
     paths: {
@@ -147,6 +148,51 @@ export function buildOpenApi() {
       },
       "/workspaces/{slug}/campaigns/{id}/revisions": {
         get: { tags: ["Campaigns"], summary: "List plan versions", parameters: [slugParam, idParam], responses: { "200": ok("Every version with a summary of what changed.", arrayOf("CampaignRevision")), ...common } },
+      },
+      "/workspaces/{slug}/campaigns/{id}/leads": {
+        post: {
+          tags: ["Campaigns"],
+          summary: "Enroll leads",
+          description: "Adds leads to the campaign. Leads already enrolled or marked not interested are skipped.",
+          parameters: [slugParam, idParam],
+          requestBody: { required: false, content: { "application/json": { schema: ref("EnrollRequest") } } },
+          responses: { "200": ok("How many leads were enrolled.", { type: "object", properties: { enrolled: { type: "integer" } } }), "403": err("Your role can't edit campaigns."), ...common },
+        },
+      },
+      "/workspaces/{slug}/campaigns/{id}/drafts/write": {
+        post: {
+          tags: ["Drafts"],
+          summary: "Write drafts",
+          description:
+            "Queues every enrolled lead for writing: one draft per plan step (emails, call briefs, LinkedIn messages), using only verified facts and the published playbook. Each draft is checked automatically; one with a blocker, an invented number or a near-repeat of an earlier message is rewritten once before it reaches review.",
+          parameters: [slugParam, idParam],
+          responses: { "202": ok("How many leads were queued.", { type: "object", properties: { queued: { type: "integer" } } }), "403": err("Your role can't edit campaigns."), "409": err("AI is off."), ...common },
+        },
+      },
+      "/workspaces/{slug}/campaigns/{id}/drafts": {
+        get: {
+          tags: ["Drafts"],
+          summary: "List drafts",
+          parameters: [slugParam, idParam, { name: "status", in: "query", required: false, schema: { type: "string", enum: ["pending", "approved", "rejected"] } }],
+          responses: { "200": ok("Drafts grouped by lead, oldest first.", arrayOf("Draft")), "400": err("Unknown status."), ...common },
+        },
+      },
+      "/workspaces/{slug}/campaigns/{id}/drafts/{draftId}": {
+        patch: {
+          tags: ["Drafts"],
+          summary: "Approve or reject a draft",
+          description: "Approve as written, approve with edits (the edited text is checked again first), or reject. Owners and managers only.",
+          parameters: [slugParam, idParam, { name: "draftId", in: "path", required: true, schema: { type: "string" } }],
+          requestBody: { required: true, content: { "application/json": { schema: ref("DraftReview") } } },
+          responses: {
+            "200": ok("The reviewed draft.", ref("Draft")),
+            "400": err("Invalid body."),
+            "403": err("Only owners and managers can approve messages."),
+            "409": err("The draft was already reviewed."),
+            "422": ok("The edited text has blockers; nothing was approved.", { type: "object", properties: { error: { type: "string" }, blockers: { type: "array", items: { type: "string" } } } }),
+            ...common,
+          },
+        },
       },
       "/workspaces/{slug}/sources": {
         get: { tags: ["Playbook"], summary: "List sources", parameters: [slugParam], responses: { "200": ok("Website pages, documents and notes.", arrayOf("Source")), ...common } },

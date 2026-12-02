@@ -165,25 +165,27 @@ const MAP = {t:'Sales Engine', c:[
     {t:'1 · Orientation', s:'done'},
     {t:'2 · Plan and live map', s:'done'},
     {t:'3 · Lead engine + CRM', s:'done', n:'paid lead search waits on a decision'},
-    {t:'4 · Writing and approval', s:'todo'},
-    {t:'5 · Email + call queue', s:'todo', n:'first agency version'},
+    {t:'4 · Writing and approval', s:'done'},
+    {t:'5 · Email + call queue', s:'doing', n:'first agency version'},
     {t:'6 · Inbox, reports, sync', s:'todo'},
     {t:'7 · Self-serve, more channels', s:'todo'},
   ]},
   {t:'Product name', s:'todo'},
 ]};
 const NOW = [
-  {t:'Phase 4: Writing and approval', n:'Personalized emails from verified facts, approval queue'},
+  {t:'Phase 5: Email sending + call queue', n:'Sequence runner, sending limits, call queue for the agency; tested on a local test mailbox'},
 ];
 const NEXT = [
-  {t:'Phase 5: Email sending + call queue', n:'Connect mailboxes, run sequences, log calls'},
+  {t:'Phase 6: Inbox, reports, CRM sync', n:'Replies in one place, results per campaign, push to the agency CRM'},
 ];
 const WAITING = [
   {t:'Paid lead data', n:'A lead-search provider (e.g. Apollo) costs money; free import works now'},
   {t:'Answers from the agency', n:'Who they call, CRM and dialer, pricing'},
+  {t:'A real mailbox to send from', n:'Needed before any real email goes out; everything is tested on a local test mailbox until then'},
   {t:'Product name', n:'Needed before branding and domain'},
 ];
 const LOG = [
+  {d:'2 Dec 2026', t:'Built phase 4: a draft for every lead and step (emails and call briefs) from verified facts only, automatic checks for invented numbers, placeholders and repeats, a review page where edits teach the writer. Tested end to end on the free local model.'},
   {d:'2 Dec 2026', t:'Built phase 3: CSV import, free email checks, AI research that keeps only facts whose quotes are found on the page, contact pages, pipeline board.'},
   {d:'2 Dec 2026', t:'Built phase 2: campaign plans with a live map, every change saved as a version, AI edits in plain words (free local model), playbook impact preview. Tested end to end.'},
   {d:'2 Dec 2026', t:'Clarified the product description: email outreach (sequences, follow-ups, replies) is the core; calling is a second channel.'},

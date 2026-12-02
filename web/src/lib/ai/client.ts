@@ -54,6 +54,8 @@ export async function generateStructured<S extends z.ZodType>(opts: {
   system: string;
   user: string;
   schema: S;
+  /** Cap on the answer's length. Stops a local model that starts looping. */
+  maxTokens?: number;
 }): Promise<StructuredResult<z.infer<S>>> {
   const provider = aiProvider();
   if (provider === "anthropic") return claudeStructured(opts);
@@ -84,7 +86,7 @@ async function claudeStructured<S extends z.ZodType>({ system, user, schema }: {
   };
 }
 
-async function ollamaStructured<S extends z.ZodType>({ system, user, schema }: { system: string; user: string; schema: S }) {
+async function ollamaStructured<S extends z.ZodType>({ system, user, schema, maxTokens = 8192 }: { system: string; user: string; schema: S; maxTokens?: number }) {
   let res: Response;
   try {
     res = await fetch(`${OLLAMA_URL}/api/chat`, {
@@ -93,8 +95,9 @@ async function ollamaStructured<S extends z.ZodType>({ system, user, schema }: {
       body: JSON.stringify({
         model: OLLAMA_MODEL,
         stream: false,
+        think: false, // thinking models (gemma4, qwen3) otherwise spend the whole budget reasoning
         format: z.toJSONSchema(schema),
-        options: { temperature: 0, num_ctx: OLLAMA_NUM_CTX },
+        options: { temperature: 0, num_ctx: OLLAMA_NUM_CTX, num_predict: maxTokens },
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
@@ -102,7 +105,12 @@ async function ollamaStructured<S extends z.ZodType>({ system, user, schema }: {
       }),
       signal: AbortSignal.timeout(10 * 60_000),
     });
-  } catch {
+  } catch (error) {
+    // Node's fetch waits at most 5 minutes for a reply; that is a slow model, not a missing one.
+    const cause = (error as { cause?: { code?: string } })?.cause?.code ?? "";
+    if ((error as Error)?.name === "TimeoutError" || cause.includes("TIMEOUT")) {
+      throw new AiError("The local model took too long to answer. Try again, or use a smaller model.");
+    }
     throw new AiError(`Ollama isn't reachable at ${OLLAMA_URL}. Start the Ollama app and try again.`);
   }
   if (!res.ok) {
@@ -113,7 +121,8 @@ async function ollamaStructured<S extends z.ZodType>({ system, user, schema }: {
         : `Ollama returned an error (${res.status}).`,
     );
   }
-  const json = (await res.json()) as { message?: { content?: string }; prompt_eval_count?: number; eval_count?: number };
+  const json = (await res.json()) as { message?: { content?: string }; done_reason?: string; prompt_eval_count?: number; eval_count?: number };
+  if (json.done_reason === "length") throw new AiError("The local model's answer ran too long and was cut off. Try again.");
   let parsed: unknown;
   try {
     parsed = JSON.parse(json.message?.content ?? "");

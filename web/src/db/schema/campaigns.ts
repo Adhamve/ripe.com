@@ -3,7 +3,7 @@
 import { index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { CampaignPlan } from "../../lib/campaigns/plan";
 import { user } from "./auth";
-import { workspace } from "./crm";
+import { person, workspace } from "./crm";
 
 const id = () =>
   text("id")
@@ -53,6 +53,61 @@ export const campaignRevision = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("campaign_revision_unique").on(t.campaignId, t.revision)],
+);
+
+// A lead enrolled in a campaign. Drafts are written per enrolled lead and sequence step.
+export const campaignLead = pgTable(
+  "campaign_lead",
+  {
+    id: id(),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => campaign.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    // "enrolled" | "queued" | "writing" | "written" | "failed" | "stopped"
+    status: text("status").notNull().default("enrolled"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("campaign_lead_unique").on(t.campaignId, t.personId)],
+);
+
+export type DraftCheck = { level: "warning" | "blocker"; message: string };
+
+export const messageDraft = pgTable(
+  "message_draft",
+  {
+    id: id(),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => campaign.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    stepId: text("step_id").notNull(),
+    channel: text("channel").notNull(), // "email" | "call" | "linkedin_message" | "linkedin_invite"
+    subject: text("subject"),
+    body: text("body").notNull(),
+    // What the AI first wrote, kept so edits can teach the writer.
+    originalSubject: text("original_subject"),
+    originalBody: text("original_body").notNull(),
+    // "pending" | "approved" | "rejected"
+    status: text("status").notNull().default("pending"),
+    checks: jsonb("checks").$type<DraftCheck[]>().notNull().default([]),
+    factIds: jsonb("fact_ids").$type<string[]>().notNull().default([]),
+    playbookVersion: integer("playbook_version").notNull(),
+    model: text("model"),
+    autoApproved: integer("auto_approved").notNull().default(0),
+    reviewedById: text("reviewed_by_id").references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("message_draft_unique").on(t.campaignId, t.personId, t.stepId),
+    index("message_draft_status_idx").on(t.campaignId, t.status),
+  ],
 );
 
 export const campaignMessage = pgTable(

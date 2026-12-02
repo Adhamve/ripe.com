@@ -76,6 +76,22 @@ A campaign (`campaign` table) holds one **plan**: a JSON object validated by `Ca
 - **CRM pages:** a contact page per lead (facts with sources, fit, timeline, notes, pipeline) and a pipeline board (`deal` by `pipeline_stage`).
 - **Not built yet:** paid lead search (needs a data provider), Do Not Call scrubbing, and homeowner data (property records, storm reports). These wait on the agency's answers about who they call.
 
+## Writing and approval (phase 4)
+
+- **Enrolling.** Leads join a campaign through `campaign_lead` (`enrollLeads` in `web/src/lib/drafts/service.ts`). Leads marked not interested are skipped.
+- **Writer** (`web/src/lib/drafts/writer.ts`): for each enrolled lead, one `message_draft` per plan step (emails, call briefs, LinkedIn messages; LinkedIn invites need no text). Steps are written in order, so later messages see the earlier ones and don't repeat them.
+  - **Inputs:** only the published playbook version the campaign is pinned to (`playbookContext`), the lead's `sourced` and `confirmed` facts, and its why-now line. Inferred facts never reach the writer.
+  - **Sender:** the playbook's sender, or "The {workspace} team" when that's empty, so the model never invents a name.
+  - **Learning:** the last 3 approved drafts a person edited go into the prompt as before/after pairs.
+  - **Output limits:** each answer is capped at 1,500 tokens so a looping local model stops quickly; an unreadable answer is retried once.
+- **Checks** (`web/src/lib/drafts/checks.ts`) run on every draft and again on every edit:
+  - **Blockers** (must fix before approval): empty, placeholders such as `[Name]`, garbled output, banned phrases.
+  - **Warnings** (a person decides): numbers that appear in no source, long emails, LinkedIn over 300 characters, an address that may bounce, nearly the same text as an earlier message on the same channel.
+  - A draft with a blocker, an invented number or a near-repeat is rewritten once with the problems listed. The version with fewer problems is kept.
+- **Approval modes** (from the plan): `every` (a person approves each message), `first20` (automatic once 20 were approved by hand and nothing is flagged), `auto` (automatic when nothing is flagged). Flagged drafts always wait for a person.
+- **Review page** (`/w/{slug}/campaigns/{id}/review`): edit and approve, write again, reject, or approve every draft with no flags. Approval re-runs the checks on the edited text (`approve` in `service.ts`), shared with the API.
+- **Nothing is sent yet.** Approved drafts wait for phase 5.
+
 ## AI layer
 
 `generateStructured({ system, user, schema })` in `web/src/lib/ai/client.ts` returns data validated against a Zod schema, whichever provider runs it:
@@ -83,7 +99,9 @@ A campaign (`campaign` table) holds one **plan**: a JSON object validated by `Ca
 - **Ollama:** `POST /api/chat` with `format` set to the JSON schema. It's free and private. The source limit is smaller (about 40k characters at the default 16k context).
 - **Claude:** `claude-opus-5-5` with structured outputs, high effort, streaming, and the server-side refusal fallback.
 
-Each run is logged in `playbook_run` with the model and token counts.
+Each playbook run is logged in `playbook_run` with the model and token counts. Each draft stores the model that wrote it.
+
+Ollama notes: `maxTokens` sets `num_predict`, so a looping model stops (the default is 8,192). Node's fetch waits at most 5 minutes for a reply; a timeout is reported as "took too long", not as Ollama being down.
 
 ## REST API
 

@@ -28,6 +28,7 @@ import {
   updateStep,
   usePlaybookVersion,
 } from "../actions";
+import { DraftsPanel } from "./drafts-panel";
 import { MapView } from "./map-view";
 
 export const instant = false; // depends on the signed-in user
@@ -230,6 +231,8 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
           </p>
         ) : null}
       </Panel>
+
+      <DraftsPanel slug={slug} campaignId={c.id} workspaceId={ctx.workspace.id} canEdit={canEdit} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
