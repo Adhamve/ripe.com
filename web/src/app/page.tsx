@@ -16,11 +16,12 @@ export default function Home() {
       </header>
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 px-5 py-16 sm:px-8">
         <h1 className="max-w-[16ch] font-display text-[clamp(40px,7vw,76px)] leading-[0.95] font-extrabold tracking-[-0.04em]">
-          Know who to call, and <Mark tilt={-1.5}>why now</Mark>.
+          Reach the right people, with a reason <Mark tilt={-1.5}>why now</Mark>.
         </h1>
         <p className="max-w-[56ch] text-lg text-ink-soft">
-          Your callers get a ranked list, a reason to call each person with its source, and one click to log how it went.
-          Every lead lives in a CRM built for the call, with a workspace for each client.
+          It finds and researches your leads, writes personalized emails, sends them with follow-ups, and handles the
+          replies until a meeting is booked. Your callers can work the same list, with a brief for every call. Everything
+          lives in one CRM, with a workspace for each client.
         </p>
         <MarginNote className="text-xl">Built for agencies that book appointments for their clients.</MarginNote>
         <div className="flex flex-wrap gap-3">

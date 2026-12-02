@@ -1,6 +1,8 @@
 # ripe (working name)
 
-An AI sales engine with its own CRM. Agencies run it for their clients first: the AI researches leads and prepares call briefs, human callers make the calls, and everything lives in a board-style CRM with one workspace per client. Companies buy it directly later, on Individual or Team plans.
+An AI outbound engine with its own CRM. It learns a business once, finds and researches leads, writes personalized emails and sends them as automatic sequences with follow-ups, handles the replies, and books meetings. Where a team also calls, the same engine gives human callers a ranked list and a brief for each call, and their outcomes steer the next email.
+
+Agencies run it for their clients first, with one workspace per client. Companies buy it directly later, on Individual or Team plans.
 
 | | |
 |---|---|

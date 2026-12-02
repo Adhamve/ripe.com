@@ -4,7 +4,7 @@ Researched 2026-12-01. Most published prices come from vendor or affiliate blogs
 
 ## Where we sit
 
-We combine four things for **appointment-setting agencies** (callers working many client accounts):
+The core is AI email outreach: research, personalized sequences, follow-ups, replies. We combine it with four things for **outbound and appointment-setting agencies** (teams working many client accounts by email and phone):
 
 * AI lead research with cited "why now" facts
 * a ranked call queue with a brief for each call

@@ -24,7 +24,7 @@ const note = Instrument_Serif({
 
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: "Find who to call, know why now, and book the meeting.",
+  description: "AI outbound: research leads, send personalized email sequences, handle replies, and book meetings.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
