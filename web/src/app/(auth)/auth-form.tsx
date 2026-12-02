@@ -52,7 +52,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           {isSignUp ? "Create your account" : "Welcome back"}
         </h1>
         <p className="text-[15px] text-muted">
-          {isSignUp ? "It takes a minute. You'll set up your company or agency next." : "Sign in to get back to your calls."}
+          {isSignUp ? "It takes a minute. You'll set up your company or agency next." : "Sign in to pick up where you left off."}
         </p>
       </div>
       {isSignUp ? (

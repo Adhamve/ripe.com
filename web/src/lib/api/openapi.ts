@@ -39,6 +39,7 @@ export function buildOpenApi() {
       { name: "Workspaces", description: "One workspace per client (Team plan) or per company (Individual plan)." },
       { name: "Leads", description: "People to call or write to. Status changes are logged in the lead's history." },
       { name: "Playbook", description: "What the company taught the AI during orientation, with a source on every answer." },
+      { name: "Campaigns", description: "Plans built on the published playbook. Every change is a new version; the map is drawn from the plan." },
     ],
     security: [{ sessionCookie: [] }],
     paths: {
@@ -82,6 +83,34 @@ export function buildOpenApi() {
           parameters: [slugParam],
           responses: { "200": ok("The latest published version.", ref("PlaybookVersion")), ...common },
         },
+      },
+      "/workspaces/{slug}/campaigns": {
+        get: { tags: ["Campaigns"], summary: "List campaigns", parameters: [slugParam], responses: { "200": ok("Campaigns, most recently changed first.", arrayOf("Campaign")), ...common } },
+        post: {
+          tags: ["Campaigns"],
+          summary: "Start a campaign",
+          description: "Builds a first plan from the published playbook: email-first, aimed at the ideal customers.",
+          parameters: [slugParam],
+          requestBody: { required: true, content: { "application/json": { schema: ref("CampaignCreate") } } },
+          responses: { "201": ok("The new campaign.", ref("Campaign")), "400": err("Invalid body."), "403": err("Your role can't create campaigns."), "409": err("No published playbook yet."), ...common },
+        },
+      },
+      "/workspaces/{slug}/campaigns/{id}": {
+        get: { tags: ["Campaigns"], summary: "Get a campaign", parameters: [slugParam, idParam], responses: { "200": ok("The campaign with its current plan.", ref("Campaign")), ...common } },
+        patch: {
+          tags: ["Campaigns"],
+          summary: "Rename or change the plan",
+          description: "Send the whole plan. It is validated, cleaned (no steps on channels that are off, no LinkedIn for homeowners) and saved as a new version. An approved campaign goes back to draft.",
+          parameters: [slugParam, idParam],
+          requestBody: { required: true, content: { "application/json": { schema: ref("CampaignUpdate") } } },
+          responses: { "200": ok("The updated campaign.", ref("Campaign")), "400": err("Invalid plan."), "403": err("Your role can't edit campaigns."), ...common },
+        },
+      },
+      "/workspaces/{slug}/campaigns/{id}/map": {
+        get: { tags: ["Campaigns"], summary: "Get the live map", parameters: [slugParam, idParam], responses: { "200": ok("Map steps in stage order, drawn from the plan.", arrayOf("MapNode")), ...common } },
+      },
+      "/workspaces/{slug}/campaigns/{id}/revisions": {
+        get: { tags: ["Campaigns"], summary: "List plan versions", parameters: [slugParam, idParam], responses: { "200": ok("Every version with a summary of what changed.", arrayOf("CampaignRevision")), ...common } },
       },
       "/workspaces/{slug}/sources": {
         get: { tags: ["Playbook"], summary: "List sources", parameters: [slugParam], responses: { "200": ok("Website pages, documents and notes.", arrayOf("Source")), ...common } },

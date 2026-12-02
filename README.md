@@ -18,8 +18,8 @@ Agencies run it for their clients first, with one workspace per client. Companie
 |---|---|---|
 | 0 | Foundation: accounts, roles, client workspaces, CRM data model, call board | Done |
 | 1 | Orientation: sources, AI drafting with citations, interview, playbook versions | Done |
-| 2 | Campaign plan and live map | Next |
-| 3 | Lead engine and built-in CRM pages | Planned |
+| 2 | Campaign plan and live map: plan versions, AI edits in plain words, playbook impact preview | Done |
+| 3 | Lead engine and built-in CRM pages | Next |
 | 4 | Writing and approval | Planned |
 | 5 | Email sending and call queue (first version for the agency) | Planned |
 | 6 | Inbox, reports, sync to other CRMs | Planned |

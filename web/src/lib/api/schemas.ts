@@ -1,6 +1,7 @@
 // Request and response shapes for the public REST API (v1).
 // The same Zod schemas validate requests and generate the OpenAPI document.
 import { z } from "zod";
+import { CampaignPlanSchema, StepSchema } from "@/lib/campaigns/plan";
 import { LEAD_STATUSES } from "@/lib/lead-status";
 
 export const ErrorSchema = z.object({ error: z.string() }).meta({ id: "Error" });
@@ -118,6 +119,55 @@ export const PlaybookVersionSchema = z
     snapshot: z.record(z.string(), z.unknown()).meta({ description: "The published playbook. Inferred answers are never included." }),
   })
   .meta({ id: "PlaybookVersion" });
+
+export const CampaignStepSchema = StepSchema.meta({ id: "CampaignStep" });
+export const CampaignPlanApiSchema = CampaignPlanSchema.extend({ sequence: z.array(CampaignStepSchema).max(20) }).meta({
+  id: "CampaignPlan",
+  description: "The whole plan. The live map is drawn from it; changing it creates a new version.",
+});
+
+export const CampaignSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    status: z.enum(["draft", "ready", "active", "paused", "done"]),
+    playbookVersion: z.number().int(),
+    revision: z.number().int(),
+    plan: CampaignPlanApiSchema,
+    updatedAt: z.string().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Campaign" });
+
+export const CampaignCreateSchema = z
+  .object({ name: z.string().trim().min(2).max(120), goal: z.string().trim().min(5).max(300) })
+  .meta({ id: "CampaignCreate" });
+
+export const CampaignUpdateSchema = z
+  .object({ name: z.string().trim().min(2).max(120).optional(), plan: CampaignPlanApiSchema.optional() })
+  .meta({ id: "CampaignUpdate" });
+
+export const MapNodeSchema = z
+  .object({
+    id: z.string(),
+    stage: z.enum(["find", "research", "contact", "write", "reach", "converse"]),
+    title: z.string(),
+    detail: z.string(),
+    uses: z.array(z.string()).meta({ description: "Playbook sections this step depends on." }),
+    day: z.string().optional(),
+    branch: z.string().optional(),
+    warn: z.boolean().optional(),
+  })
+  .meta({ id: "MapNode" });
+
+export const CampaignRevisionSchema = z
+  .object({
+    revision: z.number().int(),
+    author: z.enum(["you", "ai", "system"]),
+    summary: z.array(z.string()),
+    playbookVersion: z.number().int(),
+    createdAt: z.string().meta({ format: "date-time" }),
+  })
+  .meta({ id: "CampaignRevision" });
 
 export const SourceSchema = z
   .object({

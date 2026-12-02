@@ -52,6 +52,18 @@ The flow:
 3. **Interview:** asks for required gaps first, then optional ones, and shows inferred answers to confirm.
 4. **Publish:** allowed once all required fields are trusted. It snapshots the playbook into `playbook_version`. Inferred answers are left out.
 
+## Campaigns (plan and live map)
+
+A campaign (`campaign` table) holds one **plan**: a JSON object validated by `CampaignPlanSchema` in `web/src/lib/campaigns/plan.ts`. It contains the goal, offering, audience, lead source, research depth, channels, approval, replies, CRM mode, limits, and the step-by-step **sequence**. The plan is pinned to a published playbook version.
+
+- **One source of truth.** The live map is drawn from the plan by plain code (`buildMap` in `map.ts`). The AI never draws the map, so the map always matches what will run.
+- **Every change is a version** (`campaign_revision`), with a human-readable summary from `diffPlans`. The map highlights what the last change added or altered (`diffMaps`). Any version can be restored, and the restore itself becomes a new version.
+- **Plans are cleaned on save** (`normalizePlan`): no steps on channels that are off, no LinkedIn for homeowners, unique step IDs, steps sorted.
+- **Email-first defaults.** A new plan comes from the playbook (`planFromPlaybook`) with email on, aimed at the ideal customers. Turning channels on or off rebuilds the sequence (`defaultSequence`).
+- **AI edits.** The AI receives the current plan and a request in plain words, and returns a full new plan through `generateStructured`. That plan goes through the same validation and versioning as a person's edit.
+- **Approval.** Owners and managers approve a complete plan (`approvalProblems`). Any later change sends it back to draft. Sending arrives in phase 5.
+- **Playbook impact.** When a newer playbook version is published, `changedFields` finds the sections it changed, and the map marks the steps that use them in blue. The playbook overview lists the campaigns still on older versions.
+
 ## AI layer
 
 `generateStructured({ system, user, schema })` in `web/src/lib/ai/client.ts` returns data validated against a Zod schema, whichever provider runs it:

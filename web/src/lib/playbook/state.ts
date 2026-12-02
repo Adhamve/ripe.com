@@ -1,4 +1,5 @@
 import type { Citation, EntryValue } from "@/db/schema";
+import { sameJson } from "@/lib/stable-json";
 import { FIELDS, SECTIONS, type FieldDef, type SectionKey } from "./registry";
 
 export type EntryStatus = "confirmed" | "sourced" | "derived" | "inferred";
@@ -156,5 +157,5 @@ export function itemTitle(def: FieldDef, value: EntryValue) {
 }
 
 export function sameValue(a: EntryValue | undefined, b: EntryValue | undefined) {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  return sameJson(a, b);
 }

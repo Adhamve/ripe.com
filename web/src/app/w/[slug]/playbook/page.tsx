@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/field";
 import { Mark, MarginNote } from "@/components/ui/mark";
 import { PageHeader, Panel } from "@/components/ui/misc";
 import { aiEnabled } from "@/lib/ai/client";
+import { listCampaigns } from "@/lib/campaigns/service";
 import { getWorkspaceContext } from "@/lib/dal";
 import { can } from "@/lib/permissions";
 import { getPlaybook, lastRun, listSources, listVersions } from "@/lib/playbook/data";
@@ -31,12 +32,14 @@ export default async function PlaybookPage({ params }: { params: Promise<{ slug:
   const ctx = await getWorkspaceContext(slug);
   const canEdit = can(ctx.role, { playbook: ["update"] });
   const ai = aiEnabled();
-  const [{ readiness }, sources, versions, run] = await Promise.all([
+  const [{ readiness }, sources, versions, run, campaigns] = await Promise.all([
     getPlaybook(ctx.workspace.id),
     listSources(ctx.workspace.id),
     listVersions(ctx.workspace.id),
     lastRun(ctx.workspace.id, "draft"),
+    listCampaigns(ctx.workspace.id),
   ]);
+  const outdated = versions[0] ? campaigns.filter((c) => c.playbookVersion < versions[0].version) : [];
   const companySources = sources.filter((s) => s.kind !== "customer_site");
   const base = `/w/${slug}/playbook`;
   const nextVersion = (versions[0]?.version ?? 0) + 1;
@@ -127,6 +130,27 @@ export default async function PlaybookPage({ params }: { params: Promise<{ slug:
           )}
         </div>
       </Panel>
+
+      {outdated.length ? (
+        <Panel className="flex flex-col gap-1.5 border-ballpoint px-5 py-4">
+          <p className="font-semibold">
+            {outdated.length} {outdated.length === 1 ? "campaign uses" : "campaigns use"} an older version of the playbook
+          </p>
+          <p className="text-sm text-ink-soft">
+            Open each one to see which steps the new version affects, then switch it over:{" "}
+            {outdated.map((c, i) => (
+              <span key={c.id}>
+                {i ? ", " : ""}
+                <Link href={`/w/${slug}/campaigns/${c.id}`} className="font-semibold text-ballpoint hover:underline">
+                  {c.name}
+                </Link>{" "}
+                (v{c.playbookVersion})
+              </span>
+            ))}
+            .
+          </p>
+        </Panel>
+      ) : null}
 
       {!ai && canEdit ? (
         <Panel className="flex flex-col gap-1.5 border-dashed px-5 py-4">

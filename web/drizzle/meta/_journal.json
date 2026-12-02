@@ -15,6 +15,13 @@
       "when": 1796163046604,
       "tag": "0001_playbook",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796173126781,
+      "tag": "0002_campaigns",
+      "breakpoints": true
     }
   ]
 }
