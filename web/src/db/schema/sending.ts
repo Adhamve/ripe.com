@@ -36,6 +36,17 @@ export const mailbox = pgTable(
     status: text("status").notNull().default("untested"),
     lastError: text("last_error"),
     lastTestedAt: timestamp("last_tested_at", { withTimezone: true }),
+    // Reading replies (IMAP). Login defaults to the SMTP one when these are empty.
+    imapHost: text("imap_host"),
+    imapPort: integer("imap_port"),
+    imapSecure: boolean("imap_secure").notNull().default(true),
+    imapUser: text("imap_user"),
+    imapPassword: text("imap_password"),
+    // Where the last sync stopped. A changed uidValidity means the folder was rebuilt: start over from the date.
+    imapLastUid: integer("imap_last_uid").notNull().default(0),
+    imapUidValidity: text("imap_uid_validity"),
+    imapError: text("imap_error"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
     createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
@@ -82,4 +93,41 @@ export const outreach = pgTable(
     index("outreach_ws_status_idx").on(t.workspaceId, t.channel, t.status),
     index("outreach_mailbox_sent_idx").on(t.mailboxId, t.doneAt),
   ],
+);
+
+// An email a lead sent back: a reply to a campaign email, a bounce, or an out-of-office.
+export const reply = pgTable(
+  "reply",
+  {
+    id: id(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    mailboxId: text("mailbox_id").references(() => mailbox.id, { onDelete: "set null" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    campaignId: text("campaign_id").references(() => campaign.id, { onDelete: "set null" }),
+    outreachId: text("outreach_id").references(() => outreach.id, { onDelete: "set null" }),
+    messageId: text("message_id").notNull(),
+    fromEmail: text("from_email").notNull(),
+    fromName: text("from_name"),
+    subject: text("subject"),
+    // Their words only: quoted earlier messages are cut off.
+    text: text("text").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    // "interested" | "question" | "not_now" | "not_interested" | "unsubscribe" | "out_of_office" | "wrong_person" | "bounce" | "other"
+    intent: text("intent"),
+    intentReason: text("intent_reason"),
+    // Triage: "queued" | "done" | "failed"
+    triage: text("triage").notNull().default("queued"),
+    draftReply: text("draft_reply"),
+    // "open" (needs a person) | "handled"
+    status: text("status").notNull().default("open"),
+    sentReply: text("sent_reply"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    handledById: text("handled_by_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("reply_message_unique").on(t.workspaceId, t.messageId), index("reply_ws_status_idx").on(t.workspaceId, t.status, t.receivedAt)],
 );

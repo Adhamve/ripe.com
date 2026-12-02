@@ -22,8 +22,16 @@ Agencies run it for their clients first, with one workspace per client. Companie
 | 3 | Lead engine and CRM: CSV import, free email checks, AI research with verified quotes, contact pages, pipeline | Done (paid lead search and homeowner data wait on decisions) |
 | 4 | Writing and approval: per-lead emails and call briefs from verified facts, automatic checks, review with edits that teach the writer | Done |
 | 5 | Email sending and call queue: mailboxes, sequence runner with limits and sending hours, one-click unsubscribe, call queue with outcomes | Done (real sending needs a mailbox; tested on a local test mailbox) |
-| 6 | Inbox, reports, sync to other CRMs | Next |
-| 7 | Self-serve billing, more channels | Planned |
+| 6 | Inbox (replies read over IMAP, sorted by intent, drafted answers), reports per campaign and person | Done (sync to the agency's CRM waits on which CRM they use) |
+| 7 | CRM sync, self-serve billing, more channels | Next |
+
+## Tests
+
+```powershell
+cd web
+npm test              # unit tests: checks, plan, CSV, crawl safety, encryption, sending window, reply parsing
+npm run test:smoke    # against a running dev server: every page and endpoint, roles, and that Swagger covers every API route
+```
 
 ## Quick start
 

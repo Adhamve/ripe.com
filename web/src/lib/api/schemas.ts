@@ -290,6 +290,10 @@ export const MailboxSchema = z
     status: z.enum(["untested", "ok", "error"]).meta({ description: "Campaigns can send only from a mailbox whose test passed (ok)." }),
     lastError: z.string().nullable(),
     lastTestedAt: z.string().nullable().meta({ format: "date-time" }),
+    readsReplies: z.boolean().meta({ description: "True when IMAP is set up, so replies reach the Inbox." }),
+    imapHost: z.string().nullable(),
+    imapError: z.string().nullable(),
+    lastSyncedAt: z.string().nullable().meta({ format: "date-time" }),
   })
   .meta({ id: "Mailbox" });
 
@@ -354,3 +358,69 @@ export const DueCallSchema = z
 export const CallLogSchema = z
   .object({ outcome: CallOutcomeSchema, note: z.string().max(2000).optional() })
   .meta({ id: "CallLog", description: "booked moves the deal to Meeting booked and stops the sequence; not_interested stops it." });
+
+export const ReplyIntentSchema = z
+  .enum(["interested", "question", "not_now", "not_interested", "unsubscribe", "wrong_person", "out_of_office", "bounce", "other"])
+  .meta({ id: "ReplyIntent" });
+
+export const ReplySchema = z
+  .object({
+    id: z.string(),
+    leadId: z.string(),
+    campaignId: z.string().nullable(),
+    fromEmail: z.string(),
+    subject: z.string().nullable(),
+    text: z.string().meta({ description: "Their words only; the quoted thread is cut off." }),
+    receivedAt: z.string().meta({ format: "date-time" }),
+    intent: ReplyIntentSchema.nullable().meta({ description: "Null while the AI is still sorting it." }),
+    intentReason: z.string().nullable(),
+    draftReply: z.string().nullable().meta({ description: "An answer drafted from the playbook, for a person to review." }),
+    status: z.enum(["open", "handled"]),
+    sentReply: z.string().nullable(),
+    sentAt: z.string().nullable().meta({ format: "date-time" }),
+  })
+  .meta({ id: "Reply" });
+
+export const ReplyActionSchema = z
+  .discriminatedUnion("action", [
+    z.object({ action: z.literal("send"), body: z.string().min(2).max(5000) }),
+    z.object({ action: z.literal("handled") }),
+    z.object({ action: z.literal("reopen") }),
+    z.object({ action: z.literal("intent"), intent: ReplyIntentSchema }),
+  ])
+  .meta({ id: "ReplyAction", description: "send: email your answer, threaded under theirs. intent: correct the AI; the lead is updated the same way." });
+
+export const ReportSchema = z
+  .object({
+    campaigns: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        status: z.string(),
+        enrolled: z.number().int(),
+        emailed: z.number().int(),
+        sent: z.number().int(),
+        replies: z.number().int(),
+        replyRate: z.number().meta({ description: "Percent of emailed leads who replied." }),
+        positive: z.number().int(),
+        positiveRate: z.number(),
+        meetings: z.number().int(),
+        unsubscribed: z.number().int(),
+        bounced: z.number().int(),
+        calls: z.number().int(),
+        connects: z.number().int(),
+      }),
+    ),
+    team: z.array(
+      z.object({
+        userId: z.string(),
+        name: z.string(),
+        calls: z.number().int(),
+        connects: z.number().int(),
+        connectRate: z.number(),
+        booked: z.number().int(),
+        answered: z.number().int(),
+      }),
+    ),
+  })
+  .meta({ id: "Report" });

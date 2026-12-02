@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { campaign, mailbox } from "@/db/schema";
 import { seal } from "@/lib/secret-box";
+import { testImap } from "@/lib/inbox/sync";
 import { testMailbox } from "./mailer";
 
 export const TIMEZONES = [
@@ -32,6 +33,12 @@ export const MailboxInputSchema = z.object({
   dailyLimit: z.coerce.number().int().min(1).max(500),
   timezone: z.enum(TIMEZONES),
   sendWindow: z.enum(["business", "always"]),
+  // Reading replies. Optional: without it the inbox stays empty and replies must be logged by hand.
+  imapHost: z.string().trim().max(200).optional(),
+  imapPort: z.coerce.number().int().min(1).max(65535).optional(),
+  imapSecure: z.boolean().optional(),
+  imapUser: z.string().trim().max(200).optional(),
+  imapPassword: z.string().max(500).optional(),
 });
 export type MailboxInput = z.infer<typeof MailboxInputSchema>;
 
@@ -42,8 +49,8 @@ export async function listMailboxes(workspaceId: string) {
 }
 
 export function publicMailbox(m: typeof mailbox.$inferSelect) {
-  const { smtpPassword, ...rest } = m;
-  return { ...rest, hasPassword: Boolean(smtpPassword) };
+  const { smtpPassword, imapPassword, ...rest } = m;
+  return { ...rest, hasPassword: Boolean(smtpPassword), readsReplies: Boolean(m.imapHost), hasImapPassword: Boolean(imapPassword) };
 }
 
 export async function createMailbox(workspaceId: string, userId: string, input: MailboxInput) {
@@ -64,6 +71,11 @@ export async function createMailbox(workspaceId: string, userId: string, input: 
       dailyLimit: input.dailyLimit,
       timezone: input.timezone,
       sendWindow: input.sendWindow,
+      imapHost: input.imapHost || null,
+      imapPort: input.imapHost ? (input.imapPort ?? (input.imapSecure === false ? 143 : 993)) : null,
+      imapSecure: input.imapSecure ?? true,
+      imapUser: input.imapUser || null,
+      imapPassword: input.imapPassword ? seal(input.imapPassword) : null,
     })
     .returning();
   return row;
@@ -72,9 +84,11 @@ export async function createMailbox(workspaceId: string, userId: string, input: 
 /** Log in and send a test email; the mailbox is usable for campaigns only after this passes. */
 export async function verifyMailbox(m: typeof mailbox.$inferSelect, to: string) {
   const error = await testMailbox(m, to);
+  // Reading replies is checked too, but a problem there doesn't stop sending.
+  const imapError = m.imapHost ? await testImap(m) : null;
   await db
     .update(mailbox)
-    .set({ status: error ? "error" : "ok", lastError: error, lastTestedAt: new Date() })
+    .set({ status: error ? "error" : "ok", lastError: error, imapError, lastTestedAt: new Date() })
     .where(eq(mailbox.id, m.id));
   return error;
 }
@@ -110,5 +124,10 @@ export function mailboxFromForm(fd: FormData) {
     dailyLimit: get("dailyLimit"),
     timezone: get("timezone"),
     sendWindow: get("sendWindow"),
+    imapHost: get("imapHost") || undefined,
+    imapPort: get("imapPort") || undefined,
+    imapSecure: get("imapHost") ? fd.get("imapSecure") === "on" : undefined,
+    imapUser: get("imapUser") || undefined,
+    imapPassword: String(fd.get("imapPassword") ?? "") || undefined,
   });
 }

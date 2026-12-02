@@ -139,12 +139,12 @@ export default async function ReviewPage({
                     {d.channel === "email" ? (
                       <label className="flex flex-col gap-1 text-[12px] font-semibold">
                         Subject
-                        <Input name="subject" defaultValue={d.subject ?? ""} />
+                        <Input name="subject" defaultValue={d.subject ?? ""} className="font-normal" />
                       </label>
                     ) : null}
                     <label className="flex flex-col gap-1 text-[12px] font-semibold">
                       {d.channel === "call" ? "Call brief" : "Message"}
-                      <Textarea name="body" defaultValue={d.body} rows={Math.min(14, Math.max(5, d.body.split("\n").length + 2))} className="font-sans text-[14.5px] leading-relaxed" />
+                      <Textarea name="body" defaultValue={d.body} rows={Math.min(14, Math.max(5, d.body.split("\n").length + 2))} className="font-sans text-[14.5px] font-normal leading-relaxed" />
                     </label>
                   </ActionForm>
                 ) : (

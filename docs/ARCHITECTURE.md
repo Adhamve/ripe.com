@@ -111,6 +111,39 @@ A campaign (`campaign` table) holds one **plan**: a JSON object validated by `Ca
   - **Not interested** stops it.
   - **Wrong number** skips that person's other calls.
 
+## Inbox and reports (phase 6)
+
+- **Reading replies** (`web/src/lib/inbox/sync.ts`): each mailbox with IMAP settings is checked about once a minute from the sequence tick, before any sending, so a lead who just wrote back doesn't get the next follow-up.
+  - The first sync reads only mail since the mailbox was connected. After that it continues from the last UID, starting over if the folder's UID validity changes.
+  - A message is matched to a lead by its `In-Reply-To`/`References` headers (our sent message ids), or else by the sender's address. Mail that isn't about a campaign is ignored.
+  - Only their words are kept (`stripQuoted` in `parse.ts` cuts the quoted thread, in English and Spanish mail apps).
+- **On arrival, before any AI:**
+  - A reply stops the lead's sequence (reason `replied`).
+  - An out-of-office (detected from `Auto-Submitted`/`Precedence` headers or the subject) doesn't stop it.
+  - A bounce (mailer-daemon, delivery-failure subjects) is matched through the original message id; it marks the address invalid and stops the sequence (reason `bounced`).
+- **Triage** (`web/src/lib/inbox/triage.ts`): the AI sorts each reply into an intent and drafts an answer from the playbook. The intent updates the lead:
+
+  | Intent | What happens to the lead |
+  |---|---|
+  | Interested | Call today |
+  | Question | Call back |
+  | Not interested | Status changes, sequence stops |
+  | Asked to stop | Unsubscribed at once |
+
+  A booked lead never moves backwards. A person can correct the intent, and the lead updates the same way.
+- **Inbox page** (`/w/{slug}/inbox`): hot replies first. Edit the drafted answer and send it from the same mailbox, threaded under their message and with the usual footer. Mark replies handled, or reopen them. Nothing is sent without a person.
+- **Reports** (`web/src/lib/reports.ts`, `/w/{slug}/reports`):
+  - **Per campaign:** leads, sent, replies, reply rate (of emailed leads, excluding auto-replies and bounces), positive replies, meetings (leads now booked), calls and conversations, unsubscribes, bounces.
+  - **Per person, last 30 days:** calls, conversations, talk rate, meetings booked, replies answered.
+
+## Tests
+
+- `npm test`: unit tests with Node's built-in runner (`node --test` through `tsx`, with the `react-server` condition so server-only modules load). They cover draft checks, plan rules, CSV parsing, the crawler's private-address guard, encryption and signed tokens, the sending window, email composition and reply parsing.
+- `npm run test:smoke`: runs against a local dev server with the test accounts in `web/DEV.md`.
+  - Opens every page and read endpoint, and checks 400/401/404 handling.
+  - Checks that a caller is refused manager-only actions.
+  - Checks that every route file under `src/app/api/v1` appears in the OpenAPI document, so Swagger can't fall behind.
+
 ## AI layer
 
 `generateStructured({ system, user, schema })` in `web/src/lib/ai/client.ts` returns data validated against a Zod schema, whichever provider runs it:

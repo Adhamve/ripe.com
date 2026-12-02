@@ -33,9 +33,16 @@ To watch a whole sequence in a few minutes, set a short sequence day in `.env.lo
 SEQUENCE_DAY_SECONDS=20   # test mode; remove it for real use (default is one day)
 ```
 
+`npm run db:up` also starts **GreenMail** (`ripe-imap`), a local mail server with IMAP, for testing replies: SMTP on `localhost:3025`, IMAP on `localhost:3143`, any login works. Connect a mailbox with SMTP `localhost:3025` (secure off, no login) and IMAP `localhost:3143` (secure off, username = the from address, any password). Mail sent to a lead lands in that lead's GreenMail mailbox; send a reply back to the from address to see it in the Inbox.
+
 The sequence clock runs every 30 seconds while `npm run dev` runs (`src/instrumentation.ts`). Set `SEQUENCE_CLOCK=off` to stop it. In production, set `CRON_SECRET` and call `GET /api/internal/tick` with `Authorization: Bearer <CRON_SECRET>` every minute.
 
 Before sending real email, connect a real mailbox: for Google Workspace, `smtp.gmail.com`, port 465, secure on, and an app password. Keep the daily limit at 20 to 30 for a new mailbox.
+
+## Tests
+
+- `npm test`: unit tests, no server needed.
+- `npm run test:smoke`: needs `npm run dev` running; signs in with the test accounts below.
 
 ## Local test accounts
 

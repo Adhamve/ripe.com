@@ -82,7 +82,7 @@ export default async function TodayPage({ params }: { params: Promise<{ slug: st
                     <input type="hidden" name="outreachId" value={c.id} />
                     <label className="flex flex-col gap-1 text-[12px] font-semibold">
                       Note (optional)
-                      <Textarea name="note" rows={2} placeholder="What they said, when to call back…" />
+                      <Textarea name="note" rows={2} className="font-normal" placeholder="What they said, when to call back…" />
                     </label>
                     <div className="flex flex-wrap gap-2" role="group" aria-label={`Outcome for ${name}`}>
                       {CALL_OUTCOME_KEYS.map((k) => (

@@ -11,12 +11,16 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
+    "test:smoke": "tsx tests/smoke.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
+    "imapflow": "^2.12.1",
+    "mailparser": "^3.14.5",
     "next": "16.4.6",
     "node-html-parser": "^9.0.7",
     "nodemailer": "^10.5.0",
@@ -29,6 +33,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/mailparser": "^3.9.0",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",

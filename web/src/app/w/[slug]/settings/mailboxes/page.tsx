@@ -55,6 +55,14 @@ export default async function MailboxesPage({ params }: { params: Promise<{ slug
                   </Mark>
                 </div>
                 {m.lastError ? <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-[13px] text-danger">{m.lastError}</p> : null}
+                <p className="text-[13px] text-ink-soft">
+                  {m.readsReplies
+                    ? m.imapError
+                      ? null
+                      : `Reads replies from ${m.imapHost}${m.lastSyncedAt ? `, last checked ${m.lastSyncedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}.`
+                    : "Doesn't read replies. Add IMAP settings to see replies in the Inbox."}
+                </p>
+                {m.imapError ? <p className="rounded-md bg-hl-orange/40 px-2.5 py-1.5 text-[13px]">Reading replies: {m.imapError}</p> : null}
                 {canManage ? (
                   <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3">
                     <ActionForm action={retestMailbox} slug={slug} submitLabel="Send a test email" pendingLabel="Testing…" variant="secondary">
@@ -137,6 +145,29 @@ export default async function MailboxesPage({ params }: { params: Promise<{ slug
                 </Select>
               </Field>
             </div>
+            <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-3">
+              <legend className="px-1 text-sm font-semibold">Read replies (IMAP, recommended)</legend>
+              <p className="text-[13px] text-muted">Replies show up in the Inbox, sorted by intent, and stop the follow-ups. Gmail: imap.gmail.com, port 993. The login is the same as above unless you fill it in here.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="IMAP host" htmlFor="imapHost">
+                  <Input id="imapHost" name="imapHost" placeholder="imap.gmail.com" />
+                </Field>
+                <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+                  <Field label="Port" htmlFor="imapPort">
+                    <Input id="imapPort" name="imapPort" type="number" defaultValue={993} />
+                  </Field>
+                  <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" name="imapSecure" defaultChecked className="size-4 accent-ballpoint" /> Secure (SSL)
+                  </label>
+                </div>
+                <Field label="IMAP username (optional)" htmlFor="imapUser">
+                  <Input id="imapUser" name="imapUser" autoComplete="off" />
+                </Field>
+                <Field label="IMAP password (optional)" htmlFor="imapPassword">
+                  <Input id="imapPassword" name="imapPassword" type="password" autoComplete="new-password" />
+                </Field>
+              </div>
+            </fieldset>
             <Field label="Postal address" htmlFor="postalAddress" hint="Shown at the bottom of every email, with an unsubscribe link. Required by law (CAN-SPAM).">
               <Textarea id="postalAddress" name="postalAddress" rows={2} placeholder="Summit Roofing, 1200 Main St, Plano, TX 75023" required />
             </Field>

@@ -167,16 +167,17 @@ const MAP = {t:'Sales Engine', c:[
     {t:'3 · Lead engine + CRM', s:'done', n:'paid lead search waits on a decision'},
     {t:'4 · Writing and approval', s:'done'},
     {t:'5 · Email + call queue', s:'done', n:'real sending needs a mailbox'},
-    {t:'6 · Inbox, reports, sync', s:'todo', n:'needs your input first'},
-    {t:'7 · Self-serve, more channels', s:'todo'},
+    {t:'6 · Inbox and reports', s:'done', n:'CRM sync waits on the agency'},
+    {t:'7 · CRM sync, self-serve, more channels', s:'todo', n:'needs your input first'},
   ]},
   {t:'Product name', s:'todo'},
 ]};
 const NOW = [
-  {t:'Waiting on a few answers before phase 6', n:'Which mailbox to send from, and the agency's CRM. See Waiting below.'},
+  {t:'Waiting on a few answers', n:'Which mailbox to send from, and the agency's CRM. Everything else is built and tested.'},
 ];
 const NEXT = [
-  {t:'Phase 6: Inbox, reports, CRM sync', n:'Replies read from the mailbox and sorted by intent, results per campaign and caller, push to the agency CRM'},
+  {t:'First real campaign with the agency', n:'Connect their mailbox, import their leads, publish the playbook, send'},
+  {t:'Phase 7: CRM sync, billing, more channels', n:'Push leads and meetings to the agency CRM; self-serve sign-up'},
 ];
 const WAITING = [
   {t:'Paid lead data', n:'A lead-search provider (e.g. Apollo) costs money; free import works now'},
@@ -185,6 +186,7 @@ const WAITING = [
   {t:'Product name', n:'Needed before branding and domain'},
 ];
 const LOG = [
+  {d:'2 Dec 2026', t:'Built phase 6: the inbox reads replies from the mailbox, stops follow-ups, sorts each reply by intent (interested, question, not now, no, stop, out of office, bounce) and drafts an answer to approve. Reports per campaign and per person. Added automated tests (39 unit checks and a smoke test of every page and endpoint) and re-tested every earlier phase on the new local AI model.'},
   {d:'2 Dec 2026', t:'Built phase 5: connect mailboxes, start and pause campaigns, sequences that send approved emails on schedule within daily limits and business hours, one-click unsubscribe in every email, and a call queue with one-click outcomes that update the CRM. Tested end to end on a local test mailbox.'},
   {d:'2 Dec 2026', t:'Built phase 4: a draft for every lead and step (emails and call briefs) from verified facts only, automatic checks for invented numbers, placeholders and repeats, a review page where edits teach the writer. Tested end to end on the free local model.'},
   {d:'2 Dec 2026', t:'Built phase 3: CSV import, free email checks, AI research that keeps only facts whose quotes are found on the page, contact pages, pipeline board.'},

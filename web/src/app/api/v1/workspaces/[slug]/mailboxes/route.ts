@@ -21,6 +21,10 @@ const shape = (m: PublicMailbox) => ({
   status: m.status,
   lastError: m.lastError,
   lastTestedAt: iso(m.lastTestedAt),
+  readsReplies: m.readsReplies,
+  imapHost: m.imapHost,
+  imapError: m.imapError,
+  lastSyncedAt: iso(m.lastSyncedAt),
 });
 
 /** GET /api/v1/workspaces/{slug}/mailboxes */

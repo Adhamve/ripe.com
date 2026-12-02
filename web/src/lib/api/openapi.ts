@@ -27,7 +27,7 @@ export function buildOpenApi() {
       title: `${APP_NAME} API`,
       version: "1.0.0",
       description: [
-        "REST API for workspaces, leads, the Sales Playbook, campaigns, message drafts, sending and calls.",
+        "REST API for workspaces, leads, the Sales Playbook, campaigns, message drafts, sending, calls, the inbox and reports.",
         "",
         "**Authentication:** sign in to the app in this browser first. Requests use your session cookie, so \"Try it out\" works here directly. API keys for server-to-server use are planned.",
         "",
@@ -44,6 +44,8 @@ export function buildOpenApi() {
       { name: "Drafts", description: "Messages and call briefs written for each enrolled lead. Nothing goes out until it is approved." },
       { name: "Sending", description: "Mailboxes and running sequences. Emails go out on schedule within daily limits; every email has a postal address and an unsubscribe link." },
       { name: "Calls", description: "The call queue for human callers, and call outcomes." },
+      { name: "Inbox", description: "Replies from leads, sorted by intent, with drafted answers." },
+      { name: "Reports", description: "Results per campaign and per person." },
     ],
     security: [{ sessionCookie: [] }],
     paths: {
@@ -248,6 +250,27 @@ export function buildOpenApi() {
           requestBody: { required: true, content: { "application/json": { schema: ref("CallLog") } } },
           responses: { "200": ok("Logged.", { type: "object", properties: { ok: { type: "boolean" } } }), "400": err("Invalid body."), "409": err("Already logged."), ...common },
         },
+      },
+      "/workspaces/{slug}/replies": {
+        get: {
+          tags: ["Inbox"],
+          summary: "List replies",
+          description: "Replies from leads, read from each mailbox over IMAP about once a minute. A reply stops the lead's follow-ups; the AI sorts it by intent and drafts an answer.",
+          parameters: [slugParam, { name: "status", in: "query", required: false, schema: { type: "string", enum: ["open", "handled"], default: "open" } }],
+          responses: { "200": ok("Replies, newest first.", arrayOf("Reply")), ...common },
+        },
+      },
+      "/workspaces/{slug}/replies/{id}": {
+        post: {
+          tags: ["Inbox"],
+          summary: "Answer or update a reply",
+          parameters: [slugParam, idParam],
+          requestBody: { required: true, content: { "application/json": { schema: ref("ReplyAction") } } },
+          responses: { "200": ok("The updated reply.", ref("Reply")), "400": err("Invalid body."), "409": err("Couldn't send (for example, they unsubscribed)."), ...common },
+        },
+      },
+      "/workspaces/{slug}/reports": {
+        get: { tags: ["Reports"], summary: "Get reports", description: "Results per campaign (all time) and per person (last 30 days).", parameters: [slugParam], responses: { "200": ok("Campaign and team results.", ref("Report")), ...common } },
       },
       "/workspaces/{slug}/sources": {
         get: { tags: ["Playbook"], summary: "List sources", parameters: [slugParam], responses: { "200": ok("Website pages, documents and notes.", arrayOf("Source")), ...common } },
