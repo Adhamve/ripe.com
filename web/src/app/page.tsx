@@ -15,14 +15,20 @@ export default function Home() {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 px-5 py-16 sm:px-8">
-        <h1 className="max-w-[16ch] font-display text-[clamp(40px,7vw,76px)] leading-[0.95] font-extrabold tracking-[-0.04em]">
-          Reach the right people, with a reason <Mark tilt={-1.5}>why now</Mark>.
+        <h1 className="max-w-[17ch] font-display text-[clamp(40px,7vw,76px)] leading-[0.95] font-extrabold tracking-[-0.04em]">
+          It works every lead. You step in when it&apos;s <Mark tilt={-1.5}>ripe</Mark>.
         </h1>
-        <p className="max-w-[56ch] text-lg text-ink-soft">
-          It finds and researches your leads, writes personalized emails, sends them with follow-ups, and handles the
-          replies until a meeting is booked. Your callers can work the same list, with a brief for every call. Everything
-          lives in one CRM, with a workspace for each client.
+        <p className="max-w-[58ch] text-lg text-ink-soft">
+          Teach it your product once. It finds the right people, writes to them, follows up and answers their replies,
+          on its own. Every step lands in a live CRM, so you can take over any lead, at any stage, the moment you want to.
         </p>
+        <ul className="flex max-w-[58ch] flex-wrap gap-x-5 gap-y-1 text-[15px] font-semibold">
+          <li>Finds leads</li>
+          <li>Researches each one</li>
+          <li>Writes and follows up</li>
+          <li>Sorts the replies</li>
+          <li className="text-ballpoint">You take over anytime</li>
+        </ul>
         <MarginNote className="text-xl">Built for agencies that run outbound for their clients, and the teams they serve.</MarginNote>
         <div className="flex flex-wrap gap-3">
           <ButtonLink href="/sign-up" size="lg">

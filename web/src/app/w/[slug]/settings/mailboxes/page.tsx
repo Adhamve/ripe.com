@@ -8,6 +8,7 @@ import { can } from "@/lib/permissions";
 import { listMailboxes, TIMEZONES } from "@/lib/sending/mailboxes";
 import { ActionForm } from "../../playbook/action-form";
 import { addMailbox, addTestMailbox, removeMailbox, retestMailbox } from "./actions";
+import { MailboxPresets } from "./presets";
 
 export const metadata: Metadata = { title: "Mailboxes" };
 export const instant = false; // depends on the signed-in user
@@ -99,6 +100,7 @@ export default async function MailboxesPage({ params }: { params: Promise<{ slug
             </div>
           ) : null}
           <ActionForm action={addMailbox} slug={slug} submitLabel="Connect and send a test" pendingLabel="Connecting…">
+            <MailboxPresets />
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Sender name" htmlFor="fromName" hint="A real person gets more replies than a brand.">
                 <Input id="fromName" name="fromName" placeholder="Sam Kerr" required />
@@ -114,7 +116,7 @@ export default async function MailboxesPage({ params }: { params: Promise<{ slug
                   <Input id="smtpPort" name="smtpPort" type="number" defaultValue={465} required />
                 </Field>
                 <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                  <input type="checkbox" name="smtpSecure" defaultChecked className="size-4 accent-ballpoint" /> Secure (SSL)
+                  <input id="smtpSecureBox" type="checkbox" name="smtpSecure" defaultChecked className="size-4 accent-ballpoint" /> Secure (SSL)
                 </label>
               </div>
               <Field label="Username" htmlFor="smtpUser" hint="Usually the full email address.">
@@ -157,7 +159,7 @@ export default async function MailboxesPage({ params }: { params: Promise<{ slug
                     <Input id="imapPort" name="imapPort" type="number" defaultValue={993} />
                   </Field>
                   <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                    <input type="checkbox" name="imapSecure" defaultChecked className="size-4 accent-ballpoint" /> Secure (SSL)
+                    <input id="imapSecureBox" type="checkbox" name="imapSecure" defaultChecked className="size-4 accent-ballpoint" /> Secure (SSL)
                   </label>
                 </div>
                 <Field label="IMAP username (optional)" htmlFor="imapUser">
